@@ -53,13 +53,23 @@ try {
         throw "Local main is not synced with origin/main; push the release commit first"
     }
 
-    $null = gh auth status 2>&1
-    if ($LASTEXITCODE -ne 0) {
+    $previousErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $null = gh api user --jq .login 2>$null
+    $authExit = $LASTEXITCODE
+    $releasesJson = gh release list --repo $repo --json tagName --limit 100 2>$null
+    $releaseListExit = $LASTEXITCODE
+    $ErrorActionPreference = $previousErrorAction
+
+    if ($authExit -ne 0) {
         throw "GitHub CLI is not authenticated; set GH_TOKEN or run gh auth login"
     }
+    if ($releaseListExit -ne 0) {
+        throw "Unable to check existing GitHub Releases"
+    }
 
-    $existingRelease = gh release view $tag --repo $repo --json url 2>$null
-    if ($LASTEXITCODE -eq 0) {
+    $releases = $releasesJson | ConvertFrom-Json
+    if (@($releases | ForEach-Object { $_.tagName }) -contains $tag) {
         throw "GitHub Release $tag already exists"
     }
 
