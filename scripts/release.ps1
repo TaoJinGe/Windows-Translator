@@ -143,10 +143,15 @@ try {
         throw "Packaged MSI for version $version is missing"
     }
 
-    $releaseAssets = @($exe, $msi.FullName)
-    $checksumLines = foreach ($asset in $releaseAssets) {
-        $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $asset).Hash.ToLowerInvariant()
-        "{0}  {1}" -f $hash, (Split-Path -Leaf $asset)
+    $msiAssetName = $msi.Name -replace " ", "."
+    $releaseAssetEntries = @(
+        [pscustomobject]@{ Path = $exe; Name = (Split-Path -Leaf $exe) },
+        [pscustomobject]@{ Path = $msi.FullName; Name = $msiAssetName }
+    )
+    $releaseAssets = @($releaseAssetEntries | ForEach-Object { $_.Path })
+    $checksumLines = foreach ($entry in $releaseAssetEntries) {
+        $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $entry.Path).Hash.ToLowerInvariant()
+        "{0}  {1}" -f $hash, $entry.Name
     }
     $checksums = Join-Path $releaseDir "SHA256SUMS.txt"
     Set-Content -LiteralPath $checksums -Value $checksumLines -Encoding Ascii
@@ -193,16 +198,36 @@ try {
         throw "Failed to create GitHub Release $tag"
     }
 
-    $release = gh release view $tag --repo $repo --json url,tagName,assets,isLatest | ConvertFrom-Json
-    foreach ($name in @("windows-translator.exe", $msi.Name, "SHA256SUMS.txt")) {
-        if (-not ($release.assets.name -contains $name)) {
+    $releaseView = Invoke-GhWithRetry -Arguments @(
+        "release", "view", $tag, "--repo", $repo, "--json", "url,tagName,assets"
+    )
+    if ($releaseView.ExitCode -ne 0) {
+        $detail = ($releaseView.Output | Out-String).Trim()
+        throw "Unable to verify GitHub Release $tag. $detail"
+    }
+
+    $release = (($releaseView.Output | Out-String) | ConvertFrom-Json)
+    if ($release.tagName -ne $tag) {
+        throw "GitHub Release tag does not match $tag"
+    }
+
+    $uploadedAssetNames = @($release.assets | ForEach-Object { $_.name })
+    foreach ($name in @("windows-translator.exe", $msiAssetName, "SHA256SUMS.txt")) {
+        if (-not ($uploadedAssetNames -contains $name)) {
             throw "Release asset is missing after upload: $name"
         }
     }
 
+    $latest = Invoke-GhWithRetry -Arguments @(
+        "api", "repos/$repo/releases/latest", "--jq", ".tag_name"
+    )
+    if ($latest.ExitCode -ne 0 -or (($latest.Output | Out-String).Trim() -ne $tag)) {
+        throw "GitHub Release $tag was not marked as the latest release"
+    }
+
     Write-Host "[release] Published $($release.url)"
     Write-Host "[release] Tag $tag -> $head"
-    Write-Host "[release] Assets: windows-translator.exe, $($msi.Name), SHA256SUMS.txt"
+    Write-Host "[release] Assets: windows-translator.exe, $msiAssetName, SHA256SUMS.txt"
 }
 finally {
     Pop-Location

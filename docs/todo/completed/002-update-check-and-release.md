@@ -24,7 +24,18 @@
 - [x] 实现设置页更新区域与前端服务
 - [x] 增加本地 CI 与发布脚本，更新 README 和发布说明
 - [x] 同步代码地图、功能地图、设计文档
-- [ ] 运行本地 CI，验证产物与校验和
-- [ ] 提交并推送代码，创建并推送 `v0.1.0` 标签
-- [ ] 创建 GitHub Release，核验远端提交、标签、资产和发布说明
-- [ ] 归档本任务并记录验证结果与剩余风险
+- [x] 运行本地 CI，验证产物与校验和
+- [x] 提交并推送代码，创建并推送 `v0.1.0` 标签
+- [x] 创建 GitHub Release，核验远端提交、标签、资产和发布说明
+- [x] 归档本任务并记录验证结果与剩余风险
+
+验证结果（2026-12-16）：
+
+- 本地 CI 由 `scripts/ci.ps1` 在提交 `f2941ecfba600bdf761bce8337425f1e74ff4116` 上通过：npm 依赖安装、Vite 构建、Rust 测试（14 passed、1 ignored）、Windows 打包；生成 `release/windows-translator.exe`（12,206,080 字节）与 `release/Windows Translator_0.1.0_x64_en-US.msi`（4,091,904 字节），打包缓存已清理。
+- 发布后运行默认忽略的真实网络测试 `update::tests::fetches_latest_release_from_github`，结果 1 passed，确认检查更新路径能读取已发布的 GitHub Release。
+- GitHub Release：[v0.1.0](https://github.com/TaoJinGe/Windows-Translator/releases/tag/v0.1.0)，当前最新版本为 `v0.1.0`，非草稿、非预发布。
+- 附注标签 `v0.1.0`（标签对象 `7708eeafdffc4f9730187a942489d7209ccad14a`）指向提交 `f2941ecfba600bdf761bce8337425f1e74ff4116`，与发布时远端 `main` 一致。
+- Release 资产：`windows-translator.exe`、`Windows.Translator_0.1.0_x64_en-US.msi`、`SHA256SUMS.txt`。SHA-256 分别为 `d9d204be0723a5a403676926e7d2b35f9cb348cee0a0911a5f7bdf453fe76ccf`、`a21e340f449a09e991364cd7ba1723fe639b1cc0678574c314d41457e2c3af03`；下载资产按校验和文件复核通过。
+- 两个 Windows 产物均为 `NotSigned`；README 与 Release 说明已如实标注，并要求核对 `SHA256SUMS.txt`。
+- 发布后确认 GitHub 会把资产名中的空格替换为点；`SHA256SUMS.txt` 的内容和 Release 说明中的 MSI 链接已修正为实际资产名，已发布标签未移动。
+- 剩余风险已记录在 [已知实现差异与待确认事项](../../design/technical/known-constraints.md)：安装包未签名、更新仅手动检查且不自动安装、启动时不自动检查，以及前端类型检查缺口和构建依赖审计告警。
