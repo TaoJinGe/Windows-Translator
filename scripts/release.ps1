@@ -4,6 +4,31 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $repo = "TaoJinGe/Windows-Translator"
 $releaseDir = Join-Path $root "release"
 
+function Invoke-GhWithRetry {
+    param(
+        [Parameter(Mandatory = $true)][string[]]$Arguments,
+        [int]$Attempts = 3
+    )
+
+    for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
+        $previousErrorAction = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        $output = & gh @Arguments 2>&1
+        $exitCode = $LASTEXITCODE
+        $ErrorActionPreference = $previousErrorAction
+
+        if ($exitCode -eq 0) {
+            return [pscustomobject]@{ ExitCode = 0; Output = $output }
+        }
+
+        if ($attempt -lt $Attempts) {
+            Start-Sleep -Seconds (2 * $attempt)
+        }
+    }
+
+    return [pscustomobject]@{ ExitCode = $exitCode; Output = $output }
+}
+
 Push-Location $root
 try {
     $package = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $root "package.json") | ConvertFrom-Json
@@ -53,22 +78,21 @@ try {
         throw "Local main is not synced with origin/main; push the release commit first"
     }
 
-    $previousErrorAction = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    $null = gh api user --jq .login 2>$null
-    $authExit = $LASTEXITCODE
-    $releasesJson = gh release list --repo $repo --json tagName --limit 100 2>$null
-    $releaseListExit = $LASTEXITCODE
-    $ErrorActionPreference = $previousErrorAction
-
-    if ($authExit -ne 0) {
-        throw "GitHub CLI is not authenticated; set GH_TOKEN or run gh auth login"
-    }
-    if ($releaseListExit -ne 0) {
-        throw "Unable to check existing GitHub Releases"
+    $auth = Invoke-GhWithRetry -Arguments @("api", "user", "--jq", ".login")
+    if ($auth.ExitCode -ne 0) {
+        $detail = ($auth.Output | Out-String).Trim()
+        throw "GitHub CLI is not authenticated; set GH_TOKEN or run gh auth login. $detail"
     }
 
-    $releases = $releasesJson | ConvertFrom-Json
+    $releaseList = Invoke-GhWithRetry -Arguments @(
+        "release", "list", "--repo", $repo, "--json", "tagName", "--limit", "100"
+    )
+    if ($releaseList.ExitCode -ne 0) {
+        $detail = ($releaseList.Output | Out-String).Trim()
+        throw "Unable to check existing GitHub Releases. $detail"
+    }
+
+    $releases = (($releaseList.Output | Out-String) | ConvertFrom-Json)
     if (@($releases | ForEach-Object { $_.tagName }) -contains $tag) {
         throw "GitHub Release $tag already exists"
     }
