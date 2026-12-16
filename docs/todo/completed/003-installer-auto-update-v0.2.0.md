@@ -44,4 +44,5 @@
 - 实际资产：`windows-translator-setup-0.2.0-x64.exe` 3,472,376 字节，SHA-256 `1d097ce2478e8b1003caaeea3f9af09012a747297f3d9f61f64f9efbf2a229f6`；`.sig` 432 字节，SHA-256 `c7e2575fb8242fd1f1b429dc0826afbce38bfe517e4a25ee473128aee2c182e1`；`latest.json` 4,226 字节，SHA-256 `70216f05a3f4f5d4c10c0c740e10a4d74ba638ef0c2ae73266762faf83c4cb35`；`SHA256SUMS.txt` 295 字节，SHA-256 `9c32cc5735a9941d212b98701ea3b79124a281d93d9ba86a21dd17aca85527e0`。
 - 远端重新下载资产并按 `SHA256SUMS.txt` 核对通过；`releases/latest/download/latest.json` 可访问，`version` 为 `0.2.0`、`notes` 为字符串、平台键为 `windows-x86_64`，清单中的签名与实际 `.sig` 一致，URL 指向安装包。安装程序 Windows Authenticode 状态为 `NotSigned`；Tauri 更新签名已生成。
 - 发布后核验发现首次生成的 `latest.json` 被 Windows PowerShell 的 `Get-Content` 提供程序属性污染，`notes` 被序列化成对象且文件约 109 MB。已修正 `scripts/release.ps1` 使用 .NET 文件读取并校验清单字段和大小，重新生成后用 `gh release upload --clobber` 替换了 `latest.json` 与 `SHA256SUMS.txt`；标签、安装程序和 `.sig` 未改动。
+- 迁移说明：v0.1.0 曾同时提供 MSI 与便携 EXE；有过旧 MSI 安装的用户应先卸载旧 MSI 再安装 v0.2.0，避免旧 MSI 与新 NSIS 安装并存。该说明已写入 README、v0.2.0 发布说明和迁移相关设计。
 - 剩余风险：尚未在独立机器上执行一次从已安装 v0.2.0 到更高版本的完整应用内覆盖升级；当前验证覆盖了安装包、签名、清单、最新版本检查和远端发布。Windows 安装程序仍未配置 Authenticode 代码签名；`npm audit` 仍有 5 个 high 级构建依赖告警。后续实机升级验证和这些已知项需另行处理。
