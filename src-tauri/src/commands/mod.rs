@@ -9,7 +9,6 @@ pub mod translate;
 pub mod translation_api_key;
 pub mod translation_history_append;
 pub mod translation_history_item;
-pub mod update;
 pub mod window;
 
 pub fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
@@ -23,9 +22,6 @@ pub fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
         window::show_main_window,
         window::hide_main_window,
         window::toggle_main_window,
-        hotkey::update_global_hotkey,
-        update::get_app_version,
-        update::check_for_updates,
-        update::open_release_page
+        hotkey::update_global_hotkey
     ]
 }

@@ -6,11 +6,13 @@
 
 ## 下载与更新
 
-正式版本发布在 [GitHub Releases](https://github.com/TaoJinGe/Windows-Translator/releases/latest)，Release 提供 Windows MSI 安装包、EXE 可执行文件和 SHA-256 校验和。
+正式版本发布在 [GitHub Releases](https://github.com/TaoJinGe/Windows-Translator/releases/latest)。自 v0.2.0 起使用 Windows x64 NSIS 安装版交付，不再发布便携 EXE 或 MSI；Release 提供安装程序、同版本 `.sig`、`latest.json` 和 `SHA256SUMS.txt`。
 
-在「设置 → 更新」可以查看当前版本，并手动检查 GitHub Releases 上的最新稳定版本。发现新版本后会显示「打开下载页」，由你下载后手动安装。当前不会在启动时自动检查，也不会自动下载、安装或替换应用。
+首次使用请下载安装程序并按向导安装（按当前用户安装）。如果你使用的是 v0.1.0 便携 EXE，请手动安装 v0.2.0 一次；安装完成后旧 EXE 可删除。
 
-当前安装包未配置代码签名，Windows 可能显示未知发布者提示；请核对 Release 说明和 SHA-256 后再运行。
+安装后在「设置 → 更新」可以查看当前版本，点击「检查更新」。发现新版本后确认「下载并安装更新」，应用会自动退出，由安装器覆盖已安装版本并重启，不需要另外保存第二个应用 EXE。应用不会在启动时自动检查，也不会在未点击的情况下下载或安装。
+
+安装程序未配置 Windows 代码签名，Windows 可能显示未知发布者提示；更新包另有 Tauri 更新签名，应用会在安装前校验。请核对 Release 说明和 `SHA256SUMS.txt`。
 
 ## 开发
 
@@ -23,19 +25,18 @@ npm run tauri dev
 ## 打包
 
 ```bash
-npm run build
-npm run tauri build
-```
-
-推荐使用：
-
-```bash
 npm run package
 ```
 
-该命令会构建 Tauri 应用，并把最终 EXE 和 MSI 复制到根目录 `release/`。
+该命令会构建 NSIS 安装版，并把 `release/windows-translator-setup-<版本>-x64.exe` 及其 `.sig` 复制到根目录 `release/`。它不会生成便携 EXE 或 MSI。
 
-需要本机安装 Rust 工具链后才能运行 Tauri 命令。
+需要本机安装 Rust 工具链；打包还需要更新签名私钥。
+
+## 更新签名私钥
+
+打包和发布默认读取 `%USERPROFILE%\.tauri\windows-translator.key`；对应口令由 Windows DPAPI 加密保存在同目录 `windows-translator.key.pass`，脚本会自动读取并设置 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。也可用环境变量 `TAURI_SIGNING_PRIVATE_KEY` 指定私钥路径或内容，并用 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` 指定口令。公钥写在本项目 `src-tauri/tauri.conf.json` 的 `plugins.updater.pubkey` 中，必须与私钥配对。
+
+私钥和口令只保存在本机，不要提交到仓库、Release 或日志中。请备份私钥、对应 `.pub` 和口令；口令文件由当前 Windows 用户加密，迁移到其他电脑或用户账户前，请在原账户下解密导出并存入密码管理器。丢失私钥或口令后将无法向已安装用户发布后续更新。
 
 ## 本地 CI
 
@@ -43,7 +44,7 @@ npm run package
 npm run ci
 ```
 
-该命令依次安装前端依赖、构建前端、运行 Rust 测试并打包 Windows 产物，产物位于 `release/`。提交和发布前必须通过。
+该命令依次安装前端依赖、构建前端、运行 Rust 测试并打包 Windows 安装版，产物位于 `release/`。打包需要更新签名私钥；提交和发布前必须通过。
 
 ## 发布
 
@@ -53,4 +54,4 @@ npm run ci
 npm run release
 ```
 
-脚本要求工作区干净、`main` 已与 `origin/main` 同步、`docs/releases/vX.Y.Z.md` 已准备，并需要已认证且具备仓库发布权限的 GitHub CLI（`GH_TOKEN` 或 `gh auth login`）。脚本会再次运行本地 CI，生成 `release/SHA256SUMS.txt`，推送版本标签并创建 GitHub Release。
+脚本要求工作区干净、`main` 已与 `origin/main` 同步、`docs/releases/vX.Y.Z.md` 已准备，并需要已认证且具备仓库发布权限的 GitHub CLI（`GH_TOKEN` 或 `gh auth login`）。脚本会再次运行本地 CI，生成 `release/SHA256SUMS.txt` 和 `release/latest.json`，上传安装程序、`.sig`、清单与校验和，推送版本标签并创建 GitHub Release。

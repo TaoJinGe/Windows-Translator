@@ -1,5 +1,5 @@
 use crate::{
-    app_clipboard_plugin, app_global_shortcut_plugin, app_opener_plugin, app_setup, app_state,
+    app_clipboard_plugin, app_global_shortcut_plugin, app_setup, app_state, app_updater_plugin,
     app_window_event, commands,
 };
 
@@ -8,7 +8,7 @@ pub fn run() {
     let builder = app_state::manage_http_client(builder);
     let builder = app_clipboard_plugin::install_clipboard_plugin(builder);
     let builder = app_global_shortcut_plugin::install_global_shortcut_plugin(builder);
-    let builder = app_opener_plugin::install_opener_plugin(builder);
+    let builder = app_updater_plugin::install_updater_plugin(builder);
 
     builder
         .setup(app_setup::setup_app)

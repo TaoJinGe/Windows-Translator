@@ -1,10 +1,10 @@
 # 代码详细索引：src-tauri/src/commands
 
-覆盖范围：`src-tauri/src/commands/` 下全部 14 个文件。上级：[代码详细索引：src-tauri/src](../INDEX.md)。
+覆盖范围：`src-tauri/src/commands/` 下全部 13 个文件。上级：[代码详细索引：src-tauri/src](../INDEX.md)。
 
 ## 注册与设置
 
-- `src-tauri/src/commands/mod.rs` —— 声明命令模块并注册 13 个 Tauri command：`translate_text`、`get_settings`、`save_settings`、`get_history`、`clear_history`、`copy_to_clipboard`、`show_main_window`、`hide_main_window`、`toggle_main_window`、`update_global_hotkey`、`get_app_version`、`check_for_updates`、`open_release_page`（影响前端可调用 API）
+- `src-tauri/src/commands/mod.rs` —— 声明命令模块并注册 10 个 Tauri command：`translate_text`、`get_settings`、`save_settings`、`get_history`、`clear_history`、`copy_to_clipboard`、`show_main_window`、`hide_main_window`、`toggle_main_window`、`update_global_hotkey`（影响前端可调用 API）
 - `src-tauri/src/commands/settings.rs` —— `get_settings` / `save_settings`：保存前同步快捷键和自启动，写入设置后应用置顶（关联 FLOW_ID：`SETTINGS_001`、`SETTINGS_002`）
 - `src-tauri/src/commands/settings_hotkey.rs` —— 设置中的全局快捷键变化时替换系统快捷键（关联 FLOW_ID：`SETTINGS_002`、`WINDOW_002`）
 - `src-tauri/src/commands/settings_autostart.rs` —— 设置中的开机自启动变化时同步系统设置（关联 FLOW_ID：`SETTINGS_002`）
@@ -23,7 +23,3 @@
 
 - `src-tauri/src/commands/clipboard.rs` —— `copy_to_clipboard` 命令，通过剪贴板插件写入文本（关联 FLOW_ID：`TRANSLATE_003`、`HISTORY_003`）
 - `src-tauri/src/commands/window.rs` —— 暴露 `show_main_window`、`hide_main_window`、`toggle_main_window` 三个窗口命令（关联 FLOW_ID：`WINDOW_001`）
-
-## 更新检查
-
-- `src-tauri/src/commands/update.rs` —— 暴露 `get_app_version`、`check_for_updates`、`open_release_page`；打开页面前校验 URL 白名单，再交给 opener 插件（关联 FLOW_ID：`UPDATE_001`）

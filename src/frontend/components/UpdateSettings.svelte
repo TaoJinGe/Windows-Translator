@@ -1,21 +1,31 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import { checkForUpdates } from "../services/checkForUpdatesApi";
-  import { getAppVersion } from "../services/getAppVersionApi";
-  import { openReleasePage } from "../services/openReleasePageApi";
-  import type { UpdateInfo } from "../types/update";
+  import { onDestroy, onMount } from "svelte";
+  import {
+    checkAppUpdate,
+    closeAppUpdate,
+    getAppVersion,
+    installAppUpdate,
+    type AppUpdate,
+    type AppUpdateProgress
+  } from "../services/appUpdate";
   import { normalizeError } from "../utils/text";
 
   let currentVersion = "";
   let versionLoaded = false;
   let checking = false;
-  let opening = false;
+  let installing = false;
   let statusMessage = "";
   let statusIsError = false;
-  let updateInfo: UpdateInfo | null = null;
+  let availableUpdate: AppUpdate | null = null;
 
   onMount(() => {
     void loadVersion();
+  });
+
+  onDestroy(() => {
+    if (availableUpdate && !installing && !checking) {
+      void closeAppUpdate(availableUpdate).catch(() => {});
+    }
   });
 
   async function loadVersion(): Promise<void> {
@@ -28,25 +38,36 @@
     }
   }
 
+  async function discardUpdate(): Promise<void> {
+    const update = availableUpdate;
+    availableUpdate = null;
+
+    if (update) {
+      await closeAppUpdate(update).catch(() => {});
+    }
+  }
+
   async function check(): Promise<void> {
-    if (checking) {
+    if (checking || installing) {
       return;
     }
 
     checking = true;
     statusIsError = false;
     statusMessage = "正在检查更新…";
-    updateInfo = null;
+    await discardUpdate();
 
     try {
-      const result = await checkForUpdates();
-      updateInfo = result;
-      currentVersion = result.currentVersion;
+      const result = await checkAppUpdate();
+      availableUpdate = result;
 
-      if (result.updateAvailable) {
-        statusMessage = `发现新版本 v${result.latestVersion}，可前往 GitHub Releases 下载。`;
+      if (result) {
+        currentVersion = result.currentVersion;
+        statusMessage = `发现新版本 v${result.version}。`;
       } else {
-        statusMessage = `当前已是最新版本（v${result.latestVersion}）。`;
+        statusMessage = currentVersion
+          ? `当前已是最新版本（v${currentVersion}）。`
+          : "当前已是最新版本。";
       }
     } catch (error) {
       statusIsError = true;
@@ -56,23 +77,46 @@
     }
   }
 
-  async function openRelease(): Promise<void> {
-    if (!updateInfo?.updateAvailable || opening) {
+  async function install(): Promise<void> {
+    if (!availableUpdate || installing) {
       return;
     }
 
-    opening = true;
+    const update = availableUpdate;
+    installing = true;
+    statusIsError = false;
+    statusMessage = "正在下载更新…";
+
+    let downloaded = 0;
+    let total = 0;
 
     try {
-      await openReleasePage(updateInfo.releaseUrl);
-      statusIsError = false;
-      statusMessage = "已打开发布页，请下载后手动安装。";
+      await installAppUpdate(update, (event: AppUpdateProgress) => {
+        if (event.event === "Started") {
+          downloaded = 0;
+          total = event.data.contentLength ?? 0;
+          statusMessage =
+            total > 0 ? "正在下载更新… 0%" : "正在下载更新…";
+        } else if (event.event === "Progress") {
+          downloaded += event.data.chunkLength;
+          statusMessage =
+            total > 0
+              ? `正在下载更新… ${Math.min(100, Math.round((downloaded / total) * 100))}%`
+              : `正在下载更新… ${formatMegabytes(downloaded)}`;
+        } else {
+          statusMessage = "下载完成，正在安装更新，应用将自动重启…";
+        }
+      });
+      statusMessage = "更新已安装，正在重启应用…";
     } catch (error) {
       statusIsError = true;
       statusMessage = normalizeError(error);
-    } finally {
-      opening = false;
+      installing = false;
     }
+  }
+
+  function formatMegabytes(bytes: number): string {
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
   }
 </script>
 
@@ -86,12 +130,12 @@
         : "读取中…"}
   </p>
   <div class="actions">
-    <button type="button" on:click={check} disabled={checking}>
+    <button type="button" on:click={check} disabled={checking || installing}>
       {checking ? "检查中…" : "检查更新"}
     </button>
-    {#if updateInfo?.updateAvailable}
-      <button type="button" on:click={openRelease} disabled={opening}>
-        {opening ? "打开中…" : "打开下载页"}
+    {#if availableUpdate}
+      <button type="button" on:click={install} disabled={installing}>
+        {installing ? "更新中…" : "下载并安装更新"}
       </button>
     {/if}
   </div>

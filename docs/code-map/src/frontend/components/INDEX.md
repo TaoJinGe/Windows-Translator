@@ -31,7 +31,7 @@
 - `src/frontend/components/HotkeyInput.svelte` —— 只读快捷键录入框，聚焦/点击开始录制、按键完成录制（影响快捷键录制交互）
 - `src/frontend/components/WindowSettings.svelte` —— 关闭行为、窗口置顶、流式输出、开机自启动、窗口位置记忆选项（影响窗口与运行偏好）
 - `src/frontend/components/SaveSettingsButton.svelte` —— 提交按钮与保存状态提示（影响设置提交）
-- `src/frontend/components/UpdateSettings.svelte` —— 更新区：显示当前版本、手动检查更新、显示结果并打开 GitHub Release 下载页（影响软件更新交互；关联 FLOW_ID：`UPDATE_001`）
+- `src/frontend/components/UpdateSettings.svelte` —— 更新区：显示当前版本、手动检查更新、显示新版本、下载安装进度和重启阶段，并调用官方更新器（影响软件更新交互；关联 FLOW_ID：`UPDATE_001`）
 
 ## 历史页
 

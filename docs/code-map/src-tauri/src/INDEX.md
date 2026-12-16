@@ -17,7 +17,7 @@
 - `src-tauri/src/app_setup_hotkey.rs` —— 启动时注册全局快捷键（关联 FLOW_ID：`STARTUP_001`、`WINDOW_002`）
 - `src-tauri/src/app_clipboard_plugin.rs` —— 安装剪贴板管理器插件（关联 FLOW_ID：`TRANSLATE_003`、`HISTORY_003`）
 - `src-tauri/src/app_global_shortcut_plugin.rs` —— 安装全局快捷键插件（关联 FLOW_ID：`WINDOW_002`）
-- `src-tauri/src/app_opener_plugin.rs` —— 安装外部链接打开插件，为发布页打开提供系统浏览器能力（关联 FLOW_ID：`UPDATE_001`）
+- `src-tauri/src/app_updater_plugin.rs` —— 安装官方 Tauri Updater 插件，为设置页检查、下载安装更新提供后端能力（关联 FLOW_ID：`UPDATE_001`）
 - `src-tauri/src/autostart.rs` —— 桌面平台启用/禁用开机自启动，非桌面平台返回空操作（关联 FLOW_ID：`STARTUP_001`、`SETTINGS_002`）
 
 ## 窗口事件
@@ -26,14 +26,10 @@
 - `src-tauri/src/app_window_close_event.rs` —— 拦截关闭请求，阻止真正关闭并交给窗口控制（关联 FLOW_ID：`WINDOW_005`）
 - `src-tauri/src/app_window_focus_event.rs` —— 主窗口失焦时取消置顶（关联 FLOW_ID：`WINDOW_007`）
 
-## 更新检查
-
-- `src-tauri/src/update.rs` —— 查询 GitHub Releases 最新稳定版本、用 SemVer 比较当前版本、校验 Release URL，并提供更新相关测试（关联 FLOW_ID：`UPDATE_001`）
-
 ## 功能子目录
 
 - `src-tauri/src/api/` —— OpenAI 兼容请求构造、HTTP/SSE 翻译、流事件与思考内容过滤（影响翻译链路；详见 [代码详细索引](api/INDEX.md)）
-- `src-tauri/src/commands/` —— 暴露给前端的 Tauri 命令与设置/翻译/更新副作用模块（影响前后端边界；详见 [代码详细索引](commands/INDEX.md)）
+- `src-tauri/src/commands/` —— 暴露给前端的 Tauri 命令与设置/翻译副作用模块（影响前后端边界；详见 [代码详细索引](commands/INDEX.md)）
 - `src-tauri/src/config/` —— 设置结构、默认值、迁移归一化与语言对校验（影响设置读写；详见 [代码详细索引](config/INDEX.md)）
 - `src-tauri/src/hotkey/` —— 全局快捷键注册、更新、回滚与按键解析（影响窗口切换入口；详见 [代码详细索引](hotkey/INDEX.md)）
 - `src-tauri/src/storage/` —— 设置与历史的 JSON 路径、读写和窗口位置写入（影响本地持久化；详见 [代码详细索引](storage/INDEX.md)）

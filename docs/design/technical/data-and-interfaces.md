@@ -73,9 +73,6 @@
 | `copy_to_clipboard` | `text` | 空 | 写入系统剪贴板 |
 | `show_main_window` | 无 | 空 | 显示并聚焦窗口 |
 | `hide_main_window` | 无 | 空 | 隐藏窗口 |
-| `get_app_version` | 无 | 当前应用版本字符串 | 设置页显示当前版本 |
-| `check_for_updates` | 无 | 更新检查结果 | 查询当前仓库最新稳定 GitHub Release 并与当前版本比较 |
-| `open_release_page` | `url` | 空 | 校验 URL 后打开系统默认浏览器 |
 
 ### 后端注册但当前前端未调用
 
@@ -89,7 +86,7 @@
 
 ### 浏览器预览降级
 
-非 Tauri 环境中，设置读取返回默认设置，设置保存原样返回，历史读取返回空数组，窗口/历史清空/剪贴板命令无操作，事件监听返回空取消函数。浏览器环境下的译文复制改用 `navigator.clipboard`，但 `translate_text` 没有降级，会调用失败。读取应用版本返回空字符串；检查更新和打开下载页会返回仅在桌面应用可用的错误，设置页显示相应提示。
+非 Tauri 环境中，设置读取返回默认设置，设置保存原样返回，历史读取返回空数组，窗口/历史清空/剪贴板命令无操作，事件监听返回空取消函数。浏览器环境下的译文复制改用 `navigator.clipboard`，但 `translate_text` 没有降级，会调用失败。更新器检查、下载安装和版本读取依赖桌面环境，浏览器预览不提供真实更新操作。
 
 ## 外部翻译接口
 
@@ -100,17 +97,16 @@
 - 非流式响应取第一个 choice 的 message content，清理思考区块后返回；流式只解析 `data:` 行中的 `choices[].delta.content`，忽略 `[DONE]`。
 - 错误统一返回可读字符串，前端再按 API Key、网络、HTTP 状态、流格式和空结果映射为中文提示。
 
-## 外部更新接口
+## 更新清单与签名
 
-- 地址：`GET https://api.github.com/repos/TaoJinGe/Windows-Translator/releases/latest`。
-- 请求由 Rust 后端发送，使用 `Windows-Translator/{当前版本}` User-Agent、`Accept: application/vnd.github+json` 和 15 秒超时；不发送 API Key 或 GitHub Token。
-- 只使用最新稳定 Release；预发布和草稿不会由该接口返回。
-- 读取 `tag_name` 与 `html_url`；标签去掉前导 `v` 后用 SemVer 解析，仅当最新版本严格大于当前版本时返回 `updateAvailable: true`。
-- 返回字段：`currentVersion`、`latestVersion`、`updateAvailable`、`releaseUrl`。
-- 404 表示暂无正式版本，403/429 表示 GitHub API 受限，其他非成功状态显示 HTTP 状态码；网络错误和无效响应返回可读错误。
-- 打开发布页前校验 URL 必须是 HTTPS、主机为 `github.com`、路径位于 `/TaoJinGe/Windows-Translator/releases/` 下；校验失败不打开外部链接。
-- 更新检查不读写设置或历史，不下载安装包，也不执行任何远端文件。
+- 更新端点固定为 `https://github.com/TaoJinGe/Windows-Translator/releases/latest/download/latest.json`；由 Tauri Updater 插件发起 HTTPS 请求。
+- `latest.json` 包含 `version`、`notes`、`pub_date` 和 `platforms.windows-x86_64`；平台项包含安装程序的 `url` 与本次构建 `.sig` 文件的完整内容 `signature`。
+- 平台键为 `windows-x86_64`；安装程序 URL 指向当前标签下的 `windows-translator-setup-<版本>-x64.exe`，更新签名由 `tauri-plugin-updater` 使用 `src-tauri/tauri.conf.json` 的 `plugins.updater.pubkey` 校验。
+- 应用通过 `@tauri-apps/api/app` 的 `getVersion` 读取当前版本；通过 `@tauri-apps/plugin-updater` 的 `check` 检查版本、`downloadAndInstall` 下载并触发安装。浏览器预览不提供这些操作。
+- 更新检查不读写设置或历史，不携带用户 API Key 或 GitHub Token，不自动在启动时执行。
+- 更新失败（网络、下载或签名校验失败）时不运行安装程序；Windows NSIS 安装阶段会自动退出当前应用并尝试覆盖旧版本，应用本身没有差分更新或自动降级能力。
+- 更新器私钥只保存在构建机用户目录，不进入应用运行时配置；应用只持有公钥。
 
 ## 敏感数据
 
-当前 `apiKey` 保存在本地 `settings.json` 中，没有额外的应用层加密。文档、日志、任务清单和提交中不得写入真实密钥；如需改进存储安全，应另立开发任务评估系统凭据存储方案。
+当前 `apiKey` 保存在本地 `settings.json` 中，没有额外的应用层加密。文档、日志、任务清单和提交中不得写入真实密钥；如需改进存储安全，应另立开发任务评估系统凭据存储方案。更新签名私钥同样不得写入应用配置、仓库、日志或 Release。

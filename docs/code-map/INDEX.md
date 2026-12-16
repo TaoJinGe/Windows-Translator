@@ -18,9 +18,10 @@
 ## 资源与脚本
 
 - `public/favicon.svg` —— 浏览器预览与图标源文件（影响 favicon/图标资源）
-- `scripts/package.ps1` —— 本地 Windows 打包脚本：调用 Tauri 构建、复制 EXE/MSI 到 `release/`，并按固定路径清理构建缓存（影响发布产物生成）
+- `scripts/package.ps1` —— 本地 Windows 打包脚本：调用 Tauri 构建 NSIS 安装版、复制安装程序及更新签名文件到 `release/`，并按固定路径清理构建缓存（影响发布产物生成）
 - `scripts/ci.ps1` —— 本地 CI：安装 npm 依赖、构建前端、运行 Rust 测试、清理测试构建缓存并执行 Windows 打包（影响提交与发布前验证）
-- `scripts/release.ps1` —— 发布脚本：核验版本、工作区与远端，运行本地 CI，生成 `SHA256SUMS.txt`，推送标签并创建 GitHub Release（影响正式发布）
+- `scripts/signing.ps1` —— 更新签名辅助脚本：解析本机更新私钥并设置构建环境变量，缺少私钥时明确失败（影响安装版打包）
+- `scripts/release.ps1` —— 发布脚本：核验版本、工作区与远端，运行本地 CI，生成 `latest.json` 与 `SHA256SUMS.txt`，推送标签并创建 GitHub Release（影响正式发布）
 
 ## 源码区域
 
@@ -33,6 +34,7 @@
 - [设计文档](../design/README.md) —— 产品与技术设计知识
 - [功能地图](../flow-map/INDEX.md) —— 按功能域定义 FLOW_ID 与链路
 - [v0.1.0 发布说明](../releases/v0.1.0.md) —— 首个正式版本的下载、安装、更新与安全说明
+- [v0.2.0 发布说明](../releases/v0.2.0.md) —— 安装版迁移、应用内自动更新、下载、安装与安全说明
 - [任务清单](../todo/) —— 进行中的开发任务
 
 ## 排除范围

@@ -1,6 +1,10 @@
 $ErrorActionPreference = "Stop"
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+
+. (Join-Path $PSScriptRoot "signing.ps1")
+Initialize-UpdateSigning -ProjectRoot $root
+
 $repo = "TaoJinGe/Windows-Translator"
 $releaseDir = Join-Path $root "release"
 
@@ -130,25 +134,43 @@ try {
         throw "origin/main changed during local CI; stop and reconcile before publishing"
     }
 
-    $exe = Join-Path $releaseDir "windows-translator.exe"
-    if (-not (Test-Path -LiteralPath $exe)) {
-        throw "Packaged EXE is missing: $exe"
+    $installerName = "windows-translator-setup-$version-x64.exe"
+    $installerPath = Join-Path $releaseDir $installerName
+    $signaturePath = "$installerPath.sig"
+
+    if (-not (Test-Path -LiteralPath $installerPath)) {
+        throw "Packaged installer is missing: $installerPath"
+    }
+    if (-not (Test-Path -LiteralPath $signaturePath)) {
+        throw "Updater signature is missing: $signaturePath"
     }
 
-    $msi = Get-ChildItem -LiteralPath $releaseDir -Filter "*.msi" |
-        Where-Object { $_.Name -match ("_" + [regex]::Escape($version) + "_") } |
-        Sort-Object LastWriteTime -Descending |
-        Select-Object -First 1
-    if (-not $msi) {
-        throw "Packaged MSI for version $version is missing"
+    $signatureContent = (Get-Content -Raw -Encoding UTF8 -LiteralPath $signaturePath).Trim()
+    if (-not $signatureContent) {
+        throw "Updater signature is empty: $signaturePath"
     }
 
-    $msiAssetName = $msi.Name -replace " ", "."
+    $downloadUrl = "https://github.com/$repo/releases/download/$tag/$installerName"
+    $manifest = [ordered]@{
+        version = $version
+        notes = (Get-Content -Raw -Encoding UTF8 -LiteralPath $notesPath)
+        pub_date = [DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ")
+        platforms = [ordered]@{
+            "windows-x86_64" = [ordered]@{
+                signature = $signatureContent
+                url = $downloadUrl
+            }
+        }
+    }
+    $latestJson = Join-Path $releaseDir "latest.json"
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($latestJson, ($manifest | ConvertTo-Json -Depth 6), $utf8NoBom)
+
     $releaseAssetEntries = @(
-        [pscustomobject]@{ Path = $exe; Name = (Split-Path -Leaf $exe) },
-        [pscustomobject]@{ Path = $msi.FullName; Name = $msiAssetName }
+        [pscustomobject]@{ Path = $installerPath; Name = $installerName },
+        [pscustomobject]@{ Path = $signaturePath; Name = "$installerName.sig" },
+        [pscustomobject]@{ Path = $latestJson; Name = "latest.json" }
     )
-    $releaseAssets = @($releaseAssetEntries | ForEach-Object { $_.Path })
     $checksumLines = foreach ($entry in $releaseAssetEntries) {
         $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $entry.Path).Hash.ToLowerInvariant()
         "{0}  {1}" -f $hash, $entry.Name
@@ -156,10 +178,8 @@ try {
     $checksums = Join-Path $releaseDir "SHA256SUMS.txt"
     Set-Content -LiteralPath $checksums -Value $checksumLines -Encoding Ascii
 
-    foreach ($asset in $releaseAssets) {
-        $signature = Get-AuthenticodeSignature -LiteralPath $asset
-        Write-Host "[release] Signature status for $(Split-Path -Leaf $asset): $($signature.Status)"
-    }
+    $signature = Get-AuthenticodeSignature -LiteralPath $installerPath
+    Write-Host "[release] Windows signature status for ${installerName}: $($signature.Status)"
 
     if (-not $hasLocalTag) {
         git tag -a $tag -m "Windows Translator $tag"
@@ -187,7 +207,7 @@ try {
         throw "Remote tag $tag does not point to $head"
     }
 
-    $assets = @($exe, $msi.FullName, $checksums)
+    $assets = @($installerPath, $signaturePath, $latestJson, $checksums)
     & gh release create $tag @assets `
         --repo $repo `
         --verify-tag `
@@ -212,7 +232,7 @@ try {
     }
 
     $uploadedAssetNames = @($release.assets | ForEach-Object { $_.name })
-    foreach ($name in @("windows-translator.exe", $msiAssetName, "SHA256SUMS.txt")) {
+    foreach ($name in @($installerName, "$installerName.sig", "latest.json", "SHA256SUMS.txt")) {
         if (-not ($uploadedAssetNames -contains $name)) {
             throw "Release asset is missing after upload: $name"
         }
@@ -227,7 +247,7 @@ try {
 
     Write-Host "[release] Published $($release.url)"
     Write-Host "[release] Tag $tag -> $head"
-    Write-Host "[release] Assets: windows-translator.exe, $msiAssetName, SHA256SUMS.txt"
+    Write-Host "[release] Assets: $installerName, $installerName.sig, latest.json, SHA256SUMS.txt"
 }
 finally {
     Pop-Location

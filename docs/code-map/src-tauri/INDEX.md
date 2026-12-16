@@ -4,11 +4,11 @@
 
 ## 配置与构建
 
-- `src-tauri/Cargo.toml` —— Rust 包、库类型、Tauri 2/插件/网络/序列化/时间/SemVer/UUID/外部打开依赖（影响后端编译、权限与系统能力）
+- `src-tauri/Cargo.toml` —— Rust 包、库类型、Tauri 2/插件/网络/序列化/时间/UUID 依赖（含更新器插件；影响后端编译、权限与系统能力）
 - `src-tauri/Cargo.lock` —— Rust 依赖锁定文件（影响构建可复现性；不手改）
 - `src-tauri/build.rs` —— 调用 `tauri_build::build()` 生成构建上下文（影响 Tauri 构建）
-- `src-tauri/tauri.conf.json` —— 产品名、版本、标识、Vite 联动、主窗口默认尺寸/隐藏状态、CSP 与 MSI 打包目标（影响桌面应用行为与打包）
-- `src-tauri/capabilities/default.json` —— 主窗口默认能力与剪贴板写入权限（影响前端可用能力）
+- `src-tauri/tauri.conf.json` —— 产品名、版本、标识、Vite 联动、主窗口默认尺寸/隐藏状态、CSP、NSIS 当前用户安装与官方更新器配置（影响桌面应用行为与打包）
+- `src-tauri/capabilities/default.json` —— 主窗口默认能力、剪贴板写入与官方更新器权限（影响前端可用能力）
 - `src-tauri/src/main.rs`、`src-tauri/src/lib.rs` 等 Rust 文件 —— 详见 [代码详细索引：src](src/INDEX.md)
 
 ## 资源与生成目录
