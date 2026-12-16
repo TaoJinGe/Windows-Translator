@@ -31,6 +31,17 @@
 - [x] 替换设置页更新逻辑与前端服务，移除旧下载页流程
 - [x] 更新打包、本地 CI、发布脚本和项目说明
 - [x] 同步代码地图、功能地图、产品/技术设计与项目属性
-- [ ] 运行本地 CI，验证安装包、更新签名、latest.json 和校验和
-- [ ] 提交并推送代码，发布 v0.2.0 标签与 GitHub Release
-- [ ] 核验远端提交、标签、资产、latest.json 和发布说明，归档任务并报告剩余风险
+- [x] 运行本地 CI，验证安装包、更新签名、latest.json 和校验和
+- [x] 提交并推送代码，发布 v0.2.0 标签与 GitHub Release
+- [x] 核验远端提交、标签、资产、latest.json 和发布说明，归档任务并报告剩余风险
+
+验证结果（2026-12-16）：
+
+- 实现提交 `0a45bc20b3260d39b64f4abbf086e2a35a9abd42` 已推送，标签 `v0.2.0` 指向该提交。发布脚本在提交上运行完整本地 CI：`npm ci`、Vite 构建、Rust 测试 10 个通过、NSIS 打包及更新签名均成功。
+- 构建环境说明：本机从 GitHub 下载 Tauri 固定 NSIS 3.11 工具链时连接失败，Tauri 打包缓存改用本机 NSIS 3.13；Tauri 要求的 `nsis_tauri_utils.dll` 为官方 v0.5.3，SHA-1 与 CLI 要求 `75197FEE3C6A814FE035788D1C34EAD39349B860` 一致。该缓存不在仓库中。
+- 更新私钥位于用户目录 `.tauri/windows-translator.key`，使用口令保护；口令由 Windows DPAPI 加密保存在同目录 `.pass`，构建和发布脚本自动读取。公钥写入 `src-tauri/tauri.conf.json`，已核对与 `.pub` 一致；私钥和口令不在仓库、Release 或任务记录中。
+- GitHub Release：[v0.2.0](https://github.com/TaoJinGe/Windows-Translator/releases/tag/v0.2.0)。远端 Release 非草稿、非预发布，当前 Latest 为 `v0.2.0`；附注标签 `v0.2.0` 对象为 `786328e1626bceeeaa770b26f106deaea30c8ac7`。
+- 实际资产：`windows-translator-setup-0.2.0-x64.exe` 3,472,376 字节，SHA-256 `1d097ce2478e8b1003caaeea3f9af09012a747297f3d9f61f64f9efbf2a229f6`；`.sig` 432 字节，SHA-256 `c7e2575fb8242fd1f1b429dc0826afbce38bfe517e4a25ee473128aee2c182e1`；`latest.json` 4,226 字节，SHA-256 `70216f05a3f4f5d4c10c0c740e10a4d74ba638ef0c2ae73266762faf83c4cb35`；`SHA256SUMS.txt` 295 字节，SHA-256 `9c32cc5735a9941d212b98701ea3b79124a281d93d9ba86a21dd17aca85527e0`。
+- 远端重新下载资产并按 `SHA256SUMS.txt` 核对通过；`releases/latest/download/latest.json` 可访问，`version` 为 `0.2.0`、`notes` 为字符串、平台键为 `windows-x86_64`，清单中的签名与实际 `.sig` 一致，URL 指向安装包。安装程序 Windows Authenticode 状态为 `NotSigned`；Tauri 更新签名已生成。
+- 发布后核验发现首次生成的 `latest.json` 被 Windows PowerShell 的 `Get-Content` 提供程序属性污染，`notes` 被序列化成对象且文件约 109 MB。已修正 `scripts/release.ps1` 使用 .NET 文件读取并校验清单字段和大小，重新生成后用 `gh release upload --clobber` 替换了 `latest.json` 与 `SHA256SUMS.txt`；标签、安装程序和 `.sig` 未改动。
+- 剩余风险：尚未在独立机器上执行一次从已安装 v0.2.0 到更高版本的完整应用内覆盖升级；当前验证覆盖了安装包、签名、清单、最新版本检查和远端发布。Windows 安装程序仍未配置 Authenticode 代码签名；`npm audit` 仍有 5 个 high 级构建依赖告警。后续实机升级验证和这些已知项需另行处理。

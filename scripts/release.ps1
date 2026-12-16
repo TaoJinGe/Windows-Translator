@@ -150,10 +150,12 @@ try {
         throw "Updater signature is empty: $signaturePath"
     }
 
+    # .NET file reads avoid Windows PowerShell provider properties being serialized into the manifest.
+    $notesText = [System.IO.File]::ReadAllText($notesPath, [System.Text.Encoding]::UTF8)
     $downloadUrl = "https://github.com/$repo/releases/download/$tag/$installerName"
     $manifest = [ordered]@{
         version = $version
-        notes = (Get-Content -Raw -Encoding UTF8 -LiteralPath $notesPath)
+        notes = $notesText
         pub_date = [DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ")
         platforms = [ordered]@{
             "windows-x86_64" = [ordered]@{
@@ -164,7 +166,24 @@ try {
     }
     $latestJson = Join-Path $releaseDir "latest.json"
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-    [System.IO.File]::WriteAllText($latestJson, ($manifest | ConvertTo-Json -Depth 6), $utf8NoBom)
+    $manifestJson = $manifest | ConvertTo-Json -Depth 6
+    $parsedManifest = $manifestJson | ConvertFrom-Json
+    if ($parsedManifest.notes -isnot [string]) {
+        throw "Update manifest notes must serialize as a string"
+    }
+    if ($parsedManifest.version -ne $version) {
+        throw "Update manifest version does not match $version"
+    }
+    if ($parsedManifest.platforms.'windows-x86_64'.signature -ne $signatureContent) {
+        throw "Update manifest signature does not match $signaturePath"
+    }
+    if ($parsedManifest.platforms.'windows-x86_64'.url -ne $downloadUrl) {
+        throw "Update manifest URL does not match $downloadUrl"
+    }
+    if ($manifestJson.Length -gt 1048576) {
+        throw "Update manifest is unexpectedly large: $($manifestJson.Length) characters"
+    }
+    [System.IO.File]::WriteAllText($latestJson, $manifestJson, $utf8NoBom)
 
     $releaseAssetEntries = @(
         [pscustomobject]@{ Path = $installerPath; Name = $installerName },
