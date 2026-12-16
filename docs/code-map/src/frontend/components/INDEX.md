@@ -1,6 +1,6 @@
 # 代码详细索引：src/frontend/components
 
-覆盖范围：`src/frontend/components/` 下全部 28 个 Svelte 组件。上级：[代码详细索引：src/frontend](../INDEX.md)。
+覆盖范围：`src/frontend/components/` 下全部 29 个 Svelte 组件。上级：[代码详细索引：src/frontend](../INDEX.md)。
 
 ## 应用壳与生命周期
 
@@ -24,13 +24,14 @@
 
 ## 设置页
 
-- `src/frontend/components/SettingsPanel.svelte` —— 设置表单容器，读取 store、处理模型服务商选择/快捷键录制并提交保存（影响设置流程；关联 FLOW_ID：`SETTINGS_002`）
+- `src/frontend/components/SettingsPanel.svelte` —— 设置表单容器，读取 store、处理模型服务商选择/快捷键录制、提交保存并挂载更新区域（影响设置流程；关联 FLOW_ID：`SETTINGS_002`、`UPDATE_001`）
 - `src/frontend/components/ProviderSettings.svelte` —— 模型公司、模型名、API Base URL、API Key 与自定义模型输入（影响模型配置 UI）
 - `src/frontend/components/TranslationSettings.svelte` —— 默认互译语言下拉框（影响默认语言对配置）
 - `src/frontend/components/HotkeySettings.svelte` —— 组合三个快捷键输入项（影响快捷键配置 UI）
 - `src/frontend/components/HotkeyInput.svelte` —— 只读快捷键录入框，聚焦/点击开始录制、按键完成录制（影响快捷键录制交互）
 - `src/frontend/components/WindowSettings.svelte` —— 关闭行为、窗口置顶、流式输出、开机自启动、窗口位置记忆选项（影响窗口与运行偏好）
 - `src/frontend/components/SaveSettingsButton.svelte` —— 提交按钮与保存状态提示（影响设置提交）
+- `src/frontend/components/UpdateSettings.svelte` —— 更新区：显示当前版本、手动检查更新、显示结果并打开 GitHub Release 下载页（影响软件更新交互；关联 FLOW_ID：`UPDATE_001`）
 
 ## 历史页
 

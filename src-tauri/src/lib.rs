@@ -1,6 +1,7 @@
 mod api;
 mod app_clipboard_plugin;
 mod app_global_shortcut_plugin;
+mod app_opener_plugin;
 mod app_run;
 mod app_setup;
 mod app_setup_autostart;
@@ -19,6 +20,7 @@ mod config;
 mod hotkey;
 mod storage;
 mod tray;
+mod update;
 mod window;
 
 pub fn run() {

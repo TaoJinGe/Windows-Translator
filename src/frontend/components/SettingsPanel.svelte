@@ -12,6 +12,7 @@
   import ProviderSettings from "./ProviderSettings.svelte";
   import SaveSettingsButton from "./SaveSettingsButton.svelte";
   import TranslationSettings from "./TranslationSettings.svelte";
+  import UpdateSettings from "./UpdateSettings.svelte";
   import WindowSettings from "./WindowSettings.svelte";
 
   let form: AppSettings = get(settingsStore);
@@ -60,4 +61,5 @@
   <HotkeySettings {form} {recordingField} {startRecording} {recordHotkey} />
   <WindowSettings {form} />
   <SaveSettingsButton {status} />
+  <UpdateSettings />
 </form>

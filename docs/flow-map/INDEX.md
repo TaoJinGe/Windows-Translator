@@ -19,6 +19,11 @@
   - 对应功能详细索引：[settings/INDEX.md](settings/INDEX.md)
   - 主要入口：设置页；翻译语言切换也会触发设置保存
   - 高影响提示：同时影响持久化配置、全局快捷键、开机自启动和窗口置顶，失败会阻止设置写入
+- **软件更新**
+  - 功能范围：设置页读取当前版本、手动检查 GitHub Releases 最新稳定版、打开发布页
+  - 对应功能详细索引：[update/INDEX.md](update/INDEX.md)
+  - 主要入口：设置页「更新」区域
+  - 高影响提示：涉及外部 GitHub API 和系统浏览器打开能力；不下载或执行安装包
 - **导航**
   - 功能范围：翻译/历史/设置主视图切换
   - 对应功能详细索引：[navigation/INDEX.md](navigation/INDEX.md)

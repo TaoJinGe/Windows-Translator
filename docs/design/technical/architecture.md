@@ -4,8 +4,8 @@
 
 - 桌面壳与后端：Tauri 2（`tauri` 2.11.2）；Rust 2021 edition。
 - 前端：Svelte 5、TypeScript 5、Vite 6。
-- 网络：Rust `reqwest` 直接调用 OpenAI 兼容的 Chat Completions 接口，支持 JSON 响应和 SSE 流。
-- 系统能力：Tauri 剪贴板、全局快捷键和开机自启动插件；系统托盘由 Tauri 内置能力提供。
+- 网络：Rust `reqwest` 直接调用 OpenAI 兼容的 Chat Completions 接口（支持 JSON 响应和 SSE 流），以及 GitHub Releases API。
+- 系统能力：Tauri 剪贴板、全局快捷键、外部链接打开和开机自启动插件；系统托盘由 Tauri 内置能力提供。
 - 本地持久化：JSON 文件，无数据库。
 
 ## 进程与职责边界
@@ -19,20 +19,20 @@
 
 ### 后端（`src-tauri/src/`）
 
-- 负责应用生命周期、窗口和托盘、全局快捷键、开机自启动、设置/历史文件、HTTP 翻译和流事件。
-- Tauri Builder 在 `app_run.rs` 中组装：HTTP 客户端、剪贴板与全局快捷键插件、setup 回调、窗口事件和命令处理器。
+- 负责应用生命周期、窗口和托盘、全局快捷键、开机自启动、设置/历史文件、HTTP 翻译、更新检查和流事件。
+- Tauri Builder 在 `app_run.rs` 中组装：HTTP 客户端、剪贴板、全局快捷键与外部链接打开插件、setup 回调、窗口事件和命令处理器。
 - 外部 API 的唯一调用方是 Rust 后端；前端不直接访问模型 API，也不持有除设置输入外的网络配置。
 
 ### 前后端契约
 
-- 前端通过 10 个 Tauri command 访问后端，通过 2 个事件接收后端通知。
+- 前端通过 13 个 Tauri command 访问后端，通过 2 个事件接收后端通知。
 - 命令参数和返回值使用 camelCase 序列化；设置、翻译请求和返回类型在前后端各自定义并需保持一致。
 - 业务服务的详细信息见 [代码详细索引：services](../../code-map/src/frontend/services/INDEX.md)；接口清单见 [数据与接口](data-and-interfaces.md)。
 
 ## 启动链路
 
 1. `src-tauri/src/main.rs` 调用库入口 `run()`；库入口转发到 `app_run.rs`。
-2. `app_run.rs` 创建 Builder，注入共享 HTTP 客户端，安装剪贴板与全局快捷键插件，并注册 setup、窗口事件和命令处理器。
+2. `app_run.rs` 创建 Builder，注入共享 HTTP 客户端，安装剪贴板、全局快捷键与外部链接打开插件，并注册 setup、窗口事件和命令处理器。
 3. `setup_app()` 安装开机自启动插件，读取本地设置；随后应用启动窗口偏好、同步自启动、创建托盘并注册全局快捷键。
 4. Tauri 主窗口在 `tauri.conf.json` 中以 `visible: false` 创建，避免启动时闪烁。
 5. Svelte 根组件挂载后，`AppStartup` 读取设置（失败仅记录控制台），并在 `finally` 中调用 `show_main_window` 显示窗口。
@@ -49,6 +49,16 @@
 
 翻译链路详见 [TRANSLATE_001](../../flow-map/translation/INDEX.md)；历史读写见 `HISTORY_001`/`HISTORY_002`。
 
+## 更新检查
+
+1. 设置页挂载 `UpdateSettings`，通过 `get_app_version` 读取当前版本；此步骤不访问网络。
+2. 用户点击「检查更新」后，前端通过 `check_for_updates` 请求 Rust 后端。
+3. 后端使用共享 `reqwest::Client` 请求当前仓库 GitHub Releases 的 `/latest` 稳定版本，解析标签并用 SemVer 与当前版本比较。
+4. 前端显示最新版本或「已是最新」；发现新版本时显示「打开下载页」，通过 `open_release_page` 让后端校验 URL 后打开系统默认浏览器。
+5. 不自动检查、下载或安装更新，也不保存更新状态；GitHub API 受限或网络失败时显示错误。
+
+实现设计见 [软件更新检查与发布](software-update.md)，链路定义见 [UPDATE_001](../../flow-map/update/INDEX.md)。
+
 ## 系统集成
 
 - **主窗口**：显示时调用 `show` 并聚焦；关闭请求被拦截，按 `closeAction` 隐藏到托盘或最小化到任务栏。
@@ -57,11 +67,14 @@
 - **开机自启动**：使用 `tauri-plugin-autostart`；设置变化时同步，启动时按保存值再同步一次。
 - **窗口位置**：仅在启用 `rememberWindowPosition` 且保存了坐标时恢复；关闭请求和托盘退出时尝试写回位置。
 - **设置**：设置文件读写、默认值、归一化和语言对校验均在 Rust 侧；前端 `settingsStore` 保存运行时副本。
+- **更新检查**：只查询当前仓库最新稳定 Release；发现新版本后打开 GitHub 发布页，不下载或安装文件。
 
 ## 构建与质量现状
 
 - 前端构建：`npm run build` 调用 Vite，输出到 `dist/`；开发时 `npm run dev` 使用固定端口 1420。
 - Tauri 开发与打包：`npm run tauri dev`、`npm run tauri build`；`npm run package` 通过 `scripts/package.ps1` 生成并复制 EXE/MSI 到 `release/`。
-- 后端当前有 Rust 单元测试，覆盖设置文件、历史条数限制、SSE 解析和思考标签过滤。
-- 前端 `package.json` 没有测试、lint 或独立类型检查脚本；当前仓库没有 CI 配置。
+- 本地 CI：`npm run ci` 通过 `scripts/ci.ps1` 安装依赖、构建前端、运行 Rust 测试、清理测试构建缓存并打包 Windows 产物；不使用 GitHub Actions。
+- 发布脚本：`scripts/release.ps1` 要求干净且已同步的 `main`、正式发布授权和 GitHub 认证，运行本地 CI、生成校验和、推送版本标签并创建 GitHub Release。
+- 后端当前有 Rust 单元测试，覆盖设置文件、历史条数限制、SSE 解析、思考标签过滤、更新版本比较和发布 URL 校验；真实 GitHub API 检查是默认忽略的网络测试。
+- 前端 `package.json` 没有测试、lint 或独立类型检查脚本，本地 CI 只验证 Vite 构建。
 - 前端可在浏览器预览中调试界面，但大多数 Tauri 命令会降级或失败，不能完成真实翻译和持久化。

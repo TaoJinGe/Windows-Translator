@@ -8,6 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "package": "powershell -ExecutionPolicy Bypass -File scripts/package.ps1",
+    "ci": "powershell -ExecutionPolicy Bypass -File scripts/ci.ps1",
+    "release": "powershell -ExecutionPolicy Bypass -File scripts/release.ps1",
     "tauri": "tauri"
   },
   "dependencies": {

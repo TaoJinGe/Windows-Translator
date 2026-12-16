@@ -1,6 +1,6 @@
 # 已知实现差异与待确认事项
 
-本文件记录迁移时从当前代码确认的事实，便于后续开发核对。它们不是已批准的需求，也不代表本次迁移修改了业务代码。
+本文件记录从当前代码确认的事实，便于后续开发核对。它们不是已批准的需求，也不代表已经获得修复授权。
 
 ## 窗口置顶持久化
 
@@ -31,7 +31,8 @@
 
 ## 类型与错误处理
 
-- `src/frontend/components/HistoryItem.svelte` 从 `src/frontend/types/history.ts` 以 `HistoryItem` 名称导入类型，但该模块只导出 `TranslationHistoryItem`。类型检查会报告该成员不存在；Vite 构建可能在运行时剥离类型导入而不暴露此问题。本次未运行完整类型检查。
+- `src/frontend/components/HistoryItem.svelte` 从 `src/frontend/types/history.ts` 以 `HistoryItem` 名称导入类型，但该模块只导出 `TranslationHistoryItem`。类型检查会报告该成员不存在；Vite 构建会剥离类型导入，因此不会暴露此问题。
+- 本地 CI 只执行 Vite 构建与 Rust 测试，不运行前端类型检查，因此上述类型错误不会被当前 CI 捕获。
 - 历史刷新、清空和复制按钮的异步调用多数没有前端 catch；失败可能成为未处理的 Promise rejection。`AppStartup` 读取设置失败时只记录控制台。
 - 浏览器预览保存设置会在内存中更新并显示「设置已保存」，但不会落盘；翻译命令也没有浏览器降级。
 - 关联：`HISTORY_001`、`HISTORY_002`、`HISTORY_003`、`SETTINGS_001`、`SETTINGS_002`。
@@ -41,10 +42,17 @@
 - `WindowHeader.svelte` 当前未被 `App.svelte` 引用；`IconButton.svelte` 只被该组件使用，`.icon-button` 没有对应样式。
 - `.preset-row` 样式没有对应组件。
 - 后端注册了 `toggle_main_window` 和 `update_global_hotkey`，但当前前端没有调用入口。
-- 这些内容并非业务运行所必需；后续是否删除或重新接入需要单独任务确认，本次迁移不改动源码。
+- 这些内容并非业务运行所必需；后续是否删除或重新接入需要单独任务确认。
+
+## 更新检查与发布
+
+- 检查更新只查询 GitHub 最新稳定 Release 的版本并打开发布页，不会下载、安装或执行安装包；因此应用内不校验安装包签名，也没有自动回滚逻辑。
+- GitHub API 使用未认证请求，会受共享速率限制；受限或离线时显示错误，不应把它当成「已是最新版本」。
+- 发布依赖本地 CI 构建 Windows 产物，不配置 GitHub Actions；安装包当前未配置 Windows 代码签名，Release 说明必须如实标注，用户需要核对 `SHA256SUMS.txt`。
+- 检查更新不会在启动时执行，也没有后台检查；如未来启用自动检查或自动更新，需要新任务明确授权并补充签名、回滚和数据保护设计。
 
 ## 当前验证基线
 
-- 后端存在设置读写、窗口位置保留、历史 50 条上限、SSE 解析和思考标签清理的 Rust 测试。
-- 前端没有 test/lint/typecheck 脚本；仓库没有 CI 配置。
-- 本次文档迁移只执行文档覆盖、路径和链接检查，没有修改或验证业务行为。
+- 后端存在设置读写、窗口位置保留、历史 50 条上限、SSE 解析、思考标签清理、更新版本比较和发布页面 URL 校验的 Rust 测试；真实 GitHub API 检查为默认忽略的网络测试。
+- 本地 CI 入口为 `scripts/ci.ps1`，执行依赖安装、前端构建、Rust 测试和 Windows 打包；不配置 GitHub Actions。
+- 前端没有 test/lint/typecheck 脚本；本地 CI 不执行前端类型检查。

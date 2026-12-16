@@ -8,17 +8,19 @@
 
 - `.gitignore` —— 忽略依赖、构建产物、发布产物、本地环境与旧运行配置文件（影响版本控制与本地数据隔离）
 - `index.html` —— Vite/WebView 页面入口，挂载 `#app` 并加载前端入口脚本（影响页面启动）
-- `package.json` —— npm 脚本与 Svelte、Vite、Tauri 依赖清单（影响开发、构建与打包命令）
+- `package.json` —— npm 脚本与 Svelte、Vite、Tauri 依赖清单，含本地 CI 与发布入口（影响开发、构建、打包和发布命令）
 - `package-lock.json` —— npm 依赖锁定文件（影响依赖安装的可复现性；不手改）
 - `tsconfig.json` —— TypeScript 严格模式、未使用项检查与前端包含范围（影响前端类型检查）
 - `vite.config.ts` —— Vite/Svelte 配置、开发端口 1420 与 `dist` 输出（影响前端运行和构建）
 - `AGENTS.md` —— AI Coding Rules v2.5 入口（影响 AI 工作方式，不是业务代码）
-- `README.md` —— 项目简介、开发命令与本地打包命令（影响对外使用说明）
+- `README.md` —— 项目简介、下载与更新说明、开发命令、本地 CI 与发布说明（影响对外使用说明）
 
 ## 资源与脚本
 
 - `public/favicon.svg` —— 浏览器预览与图标源文件（影响 favicon/图标资源）
 - `scripts/package.ps1` —— 本地 Windows 打包脚本：调用 Tauri 构建、复制 EXE/MSI 到 `release/`，并按固定路径清理构建缓存（影响发布产物生成）
+- `scripts/ci.ps1` —— 本地 CI：安装 npm 依赖、构建前端、运行 Rust 测试、清理测试构建缓存并执行 Windows 打包（影响提交与发布前验证）
+- `scripts/release.ps1` —— 发布脚本：核验版本、工作区与远端，运行本地 CI，生成 `SHA256SUMS.txt`，推送标签并创建 GitHub Release（影响正式发布）
 
 ## 源码区域
 
@@ -30,6 +32,7 @@
 - [开发规则](../RULES.md) —— 项目开发规则与项目属性
 - [设计文档](../design/README.md) —— 产品与技术设计知识
 - [功能地图](../flow-map/INDEX.md) —— 按功能域定义 FLOW_ID 与链路
+- [v0.1.0 发布说明](../releases/v0.1.0.md) —— 首个正式版本的下载、安装、更新与安全说明
 - [任务清单](../todo/) —— 进行中的开发任务
 
 ## 排除范围

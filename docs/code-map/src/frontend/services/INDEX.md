@@ -1,6 +1,6 @@
 # 代码详细索引：src/frontend/services
 
-覆盖范围：`src/frontend/services/` 下全部 20 个服务文件。上级：[代码详细索引：src/frontend](../INDEX.md)。
+覆盖范围：`src/frontend/services/` 下全部 23 个服务文件。上级：[代码详细索引：src/frontend](../INDEX.md)。
 
 ## 启动、设置与窗口 API
 
@@ -33,3 +33,9 @@
 
 - `src/frontend/services/clipboard.ts` —— 复制通用入口：空白文本忽略；Tauri 走原生命令，浏览器走 `navigator.clipboard`（关联 FLOW_ID：`TRANSLATE_003`、`HISTORY_003`）
 - `src/frontend/services/clipboardApi.ts` —— 调用 Tauri 命令 `copy_to_clipboard`（关联 FLOW_ID：`TRANSLATE_003`、`HISTORY_003`）
+
+## 更新检查
+
+- `src/frontend/services/getAppVersionApi.ts` —— 桌面环境调用 `get_app_version` 读取当前版本，浏览器预览返回空字符串（关联 FLOW_ID：`UPDATE_001`）
+- `src/frontend/services/checkForUpdatesApi.ts` —— 桌面环境调用 `check_for_updates`，浏览器预览抛出仅桌面应用可用的错误（关联 FLOW_ID：`UPDATE_001`）
+- `src/frontend/services/openReleasePageApi.ts` —— 桌面环境调用 `open_release_page`，浏览器预览抛出仅桌面应用可用的错误（关联 FLOW_ID：`UPDATE_001`）
