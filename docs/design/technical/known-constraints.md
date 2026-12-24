@@ -58,7 +58,7 @@
 
 ## 依赖安全审计
 
-- 2026-12-16 发布验证时 `npm audit` 报告 5 个 high 严重级别告警，位于当前前端构建依赖链（`vite` 6.4.3、`postcss`、`devalue`、`nanoid`、`source-map-js`）。它们属于开发/构建工具依赖，运行时使用已构建产物。
+- 2026-12-16 发布 v0.2.0 时 `npm audit` 报告 5 个 high；2026-12-24 发布 v0.2.1 时报告 5 个漏洞（4 high、1 critical）：`vite` 为 critical（直接依赖，涉及 `launch-editor` 等），`devalue`、`nanoid`、`postcss`、`source-map-js` 为 high。它们位于前端开发/构建工具依赖链，运行时使用已构建产物。
 - 本次未跨主版本升级构建工具，以避免未经评估的构建链变更；后续应单独评估升级并重新运行本地 CI。
 
 ## 主窗口缩放边界
