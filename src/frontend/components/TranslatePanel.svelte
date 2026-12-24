@@ -92,7 +92,7 @@
   }
 </script>
 
-<section class="panel">
+<section class="panel translate-panel">
   <LanguageSelector
     sourceLang={$settingsStore.sourceLang}
     targetLang={$settingsStore.targetLang}

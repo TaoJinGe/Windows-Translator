@@ -71,18 +71,18 @@
 | `get_history` | 无 | 历史数组 | 历史页读取 |
 | `clear_history` | 无 | 空 | 清空历史 |
 | `copy_to_clipboard` | `text` | 空 | 写入系统剪贴板 |
-| `show_main_window` | 无 | 空 | 显示并聚焦窗口 |
+| `show_main_window` | 无 | 空 | 恢复最小化、显示并聚焦窗口 |
 | `hide_main_window` | 无 | 空 | 隐藏窗口 |
 
 ### 后端注册但当前前端未调用
 
-- `toggle_main_window`：窗口可见且聚焦时隐藏，否则显示。
+- `toggle_main_window`：窗口可见且聚焦时隐藏，否则显示（显示分支恢复最小化）。
 - `update_global_hotkey`：直接更新全局快捷键；当前前端只在保存设置时通过 `save_settings` 链路更新。
 
 ### 后端发出的事件
 
 - `translation-stream`：payload 为 `{ requestId, delta, done }`；增量事件 `done=false`，完成时发空 `delta` 且 `done=true`。前端当前不消费 `done`。
-- `open-settings`：无有效 payload；托盘「设置」先显示窗口再发送，前端监听并切换到设置页。
+- `open-settings`：无有效 payload；托盘「设置」先显示（含恢复最小化）并聚焦窗口再发送，前端监听并切换到设置页。
 
 ### 浏览器预览降级
 

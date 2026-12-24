@@ -13,7 +13,7 @@
 
 ## 翻译页
 
-- `src/frontend/components/TranslatePanel.svelte` —— 翻译页容器，持有输入/结果/加载/错误状态并编排翻译、清空、复制、语言切换与页面快捷键（影响核心翻译交互；关联 FLOW_ID：`TRANSLATE_001`、`TRANSLATE_002`、`TRANSLATE_003`、`TRANSLATE_004`）
+- `src/frontend/components/TranslatePanel.svelte` —— 翻译页容器（`translate-panel`），持有输入/结果/加载/错误状态并编排翻译、清空、复制、语言切换与页面快捷键；原文与结果文本域共享剩余空间（影响核心翻译交互；关联 FLOW_ID：`TRANSLATE_001`、`TRANSLATE_002`、`TRANSLATE_003`、`TRANSLATE_004`）
 - `src/frontend/components/LanguageSelector.svelte` —— 源/目标语言下拉框与交换按钮，向上派发 `change`/`swap`（影响翻译语言栏；关联 FLOW_ID：`TRANSLATE_002`）
 - `src/frontend/components/TranslationInput.svelte` —— 原文输入框，绑定文本并转发键盘事件（影响原文输入）
 - `src/frontend/components/TranslationResultBox.svelte` —— 只读译文显示框（影响译文展示）

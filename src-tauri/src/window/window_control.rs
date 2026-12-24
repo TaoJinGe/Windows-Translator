@@ -8,6 +8,8 @@ pub fn show(app: &AppHandle) -> Result<(), String> {
         .get_webview_window("main")
         .ok_or_else(|| "找不到主窗口".to_string())?;
 
+    // Windows 把最小化窗口仍视为可见，仅调用 show 不会恢复或聚焦它。
+    let _ = window.unminimize();
     window.show().map_err(|_| "无法显示窗口".to_string())?;
     window.set_focus().map_err(|_| "无法聚焦窗口".to_string())
 }

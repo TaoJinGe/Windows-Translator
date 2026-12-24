@@ -30,7 +30,7 @@ FLOW_ID：WINDOW_001
 API/服务端入口：Tauri commands `show_main_window`、`hide_main_window`、`toggle_main_window`（最后一项当前无前端调用）
 服务端核心文件：`src-tauri/src/commands/window.rs`、`window/window_control.rs`
 数据影响：不写设置或历史
-状态变化：显示时调用 `show` 并聚焦；隐藏时调用 `hide`；切换时窗口可见且聚焦则隐藏，否则显示。Escape 硬编码为全局隐藏，不区分当前页面
+状态变化：显示时先恢复最小化，再调用 `show` 并聚焦；隐藏时调用 `hide`；切换时窗口可见且聚焦则隐藏，否则显示（显示分支恢复最小化）。Escape 硬编码为全局隐藏，不区分当前页面
 关联功能：`STARTUP_001`、`SETTINGS_001`、`WINDOW_005`（关闭按钮也隐藏窗口）
 风险等级：中（Escape 弹窗/录制输入时可能受事件冒泡影响；浏览器预览中显示/隐藏命令无效）
 验证方式：从托盘或全局热键唤出窗口后按 Escape，预期窗口隐藏且进程仍驻留托盘；连续切换命令，预期可见性切换且聚焦正常；在设置页按 Escape，预期同样隐藏
@@ -47,16 +47,16 @@ FLOW_ID：WINDOW_002
 API/服务端入口：保存时的 `save_settings`/`sync_settings_hotkey`；预留给前端的 `update_global_hotkey`
 服务端核心文件：`src-tauri/src/hotkey/global_hotkey.rs`、`commands/settings_hotkey.rs`、`commands/hotkey.rs`、`app_setup_hotkey.rs`、`window/window_control.rs`
 数据影响：设置变化时写入 `settings.json` 的 `hotkey`；系统注册表/平台快捷键注册状态
-状态变化：热键变化时先注销全部已注册快捷键，再注册新键；失败尝试恢复旧键并返回错误；按键按下时切换窗口。启动注册失败被忽略
+状态变化：热键变化时先注销全部已注册快捷键，再注册新键；失败尝试恢复旧键并返回错误；按键按下时切换窗口（显示分支恢复最小化）。启动注册失败被忽略
 关联功能：`SETTINGS_002`、`WINDOW_001`
 风险等级：中到高（热键占用会阻止设置保存并回滚；启动注册失败无 UI 提示；`translateHotkey`/`clearHotkey` 只在前端输入框聚焦时生效，不是全局热键）
 验证方式：保存一个未被占用的组合键后，在任意窗口按下，预期切换主窗口显示；使用系统已占用组合键保存，预期提示错误且旧键仍工作；重启后预期新键继续有效
 状态：已实现
 
-### WINDOW_003 托盘显示或隐藏窗口
+### WINDOW_003 托盘图标显示并置前与菜单切换窗口
 
 FLOW_ID：WINDOW_003
-功能名称：通过托盘图标或托盘菜单切换主窗口
+功能名称：通过托盘图标显示并置前主窗口，或通过托盘菜单切换主窗口
 入口：系统托盘图标；托盘菜单「显示/隐藏」
 触发点：鼠标左键抬起；点击菜单项 `show`
 客户端文件：不适用（完全由后端托盘事件处理）
@@ -64,10 +64,10 @@ FLOW_ID：WINDOW_003
 API/服务端入口：Tauri 托盘事件，无前端 invoke
 服务端核心文件：`src-tauri/src/tray/app_tray.rs`、`tray_menu.rs`、`tray_menu_event.rs`、`tray_icon_event.rs`、`tray_show_action.rs`、`window/window_control.rs`
 数据影响：不写设置或历史
-状态变化：调用窗口控制切换；窗口可见且聚焦时隐藏，否则显示并聚焦；托盘菜单左键不直接弹出（`show_menu_on_left_click(false)`）
+状态变化：左键点击图标始终显示并置前：恢复最小化、显示并聚焦，不隐藏、不重复创建窗口；菜单「显示/隐藏」仍按可见且聚焦则隐藏，否则显示；图标左键不直接弹出菜单（`show_menu_on_left_click(false)`）
 关联功能：`WINDOW_001`、`STARTUP_001`
 风险等级：低（托盘事件依赖系统托盘可用性）
-验证方式：启动后左键单击托盘图标，预期窗口显示状态切换；若托盘未显示，确认应用是否仍在运行
+验证方式：在窗口隐藏、最小化或被其他窗口遮挡时左键单击托盘图标，预期恢复同一个主窗口并置前；窗口已显示时再次点击仍保持显示，不隐藏；通过菜单「显示/隐藏」仍可切换显示状态；若托盘未显示，确认应用是否仍在运行
 状态：已实现
 
 ### WINDOW_004 从托盘打开设置页
@@ -81,7 +81,7 @@ FLOW_ID：WINDOW_004
 API/服务端入口：Tauri 事件 `open-settings`
 服务端核心文件：`src-tauri/src/tray/tray_menu_event.rs`、`tray_settings_action.rs`、`window/window_control.rs`
 数据影响：不读取或写入设置；设置页使用当前 store
-状态变化：后端先显示并聚焦窗口，再发射事件；前端 listener 把主视图切为设置；事件无有效 payload；不重新加载设置
+状态变化：后端先显示（含恢复最小化）并聚焦窗口，再发射事件；前端 listener 把主视图切为设置；事件无有效 payload；不重新加载设置
 关联功能：`NAV_001`、`SETTINGS_001`
 风险等级：低（若前端监听尚未注册则只显示窗口，不会切页；浏览器预览无托盘）
 验证方式：从翻译页或历史页点击托盘「设置」，预期窗口显示并进入设置页；启动后立即点击时确认事件是否被接收
