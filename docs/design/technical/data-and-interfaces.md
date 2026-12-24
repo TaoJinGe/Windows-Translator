@@ -102,9 +102,9 @@
 - 更新端点固定为 `https://github.com/TaoJinGe/Windows-Translator/releases/latest/download/latest.json`；由 Tauri Updater 插件发起 HTTPS 请求。
 - `latest.json` 包含 `version`、`notes`、`pub_date` 和 `platforms.windows-x86_64`；平台项包含安装程序的 `url` 与本次构建 `.sig` 文件的完整内容 `signature`。
 - 平台键为 `windows-x86_64`；安装程序 URL 指向当前标签下的 `windows-translator-setup-<版本>-x64.exe`，更新签名由 `tauri-plugin-updater` 使用 `src-tauri/tauri.conf.json` 的 `plugins.updater.pubkey` 校验。
-- 应用通过 `@tauri-apps/api/app` 的 `getVersion` 读取当前版本；通过 `@tauri-apps/plugin-updater` 的 `check` 检查版本、`downloadAndInstall` 下载并触发安装。浏览器预览不提供这些操作。
+- 应用通过 `@tauri-apps/api/app` 的 `getVersion` 读取当前版本；通过 `@tauri-apps/plugin-updater` 的 `check` 检查版本、`download` 下载并校验、`install` 在用户点击「安装」后退出应用并启动 NSIS 向导。浏览器预览不提供这些操作。
 - 更新检查不读写设置或历史，不携带用户 API Key 或 GitHub Token，不自动在启动时执行。
-- 更新失败（网络、下载或签名校验失败）时不运行安装程序；Windows NSIS 安装阶段会自动退出当前应用并尝试覆盖旧版本，应用本身没有差分更新或自动降级能力。
+- 更新失败（网络、下载或签名校验失败）时不运行安装程序；点击「安装」后 Tauri 退出当前应用并启动 NSIS 向导，尝试覆盖旧版本，应用本身没有差分更新或自动降级能力。
 - 更新器私钥只保存在构建机用户目录，不进入应用运行时配置；应用只持有公钥。
 
 ## 敏感数据

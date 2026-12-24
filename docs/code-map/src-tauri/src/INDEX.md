@@ -17,7 +17,7 @@
 - `src-tauri/src/app_setup_hotkey.rs` —— 启动时注册全局快捷键（关联 FLOW_ID：`STARTUP_001`、`WINDOW_002`）
 - `src-tauri/src/app_clipboard_plugin.rs` —— 安装剪贴板管理器插件（关联 FLOW_ID：`TRANSLATE_003`、`HISTORY_003`）
 - `src-tauri/src/app_global_shortcut_plugin.rs` —— 安装全局快捷键插件（关联 FLOW_ID：`WINDOW_002`）
-- `src-tauri/src/app_updater_plugin.rs` —— 安装官方 Tauri Updater 插件，为设置页检查、下载安装更新提供后端能力（关联 FLOW_ID：`UPDATE_001`）
+- `src-tauri/src/app_updater_plugin.rs` —— 安装官方 Tauri Updater 插件，为设置页检查、下载和安装更新提供后端能力（关联 FLOW_ID：`UPDATE_001`）
 - `src-tauri/src/autostart.rs` —— 桌面平台启用/禁用开机自启动，非桌面平台返回空操作（关联 FLOW_ID：`STARTUP_001`、`SETTINGS_002`）
 
 ## 窗口事件

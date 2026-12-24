@@ -3,6 +3,7 @@
   import {
     checkAppUpdate,
     closeAppUpdate,
+    downloadAppUpdate,
     getAppVersion,
     installAppUpdate,
     type AppUpdate,
@@ -13,6 +14,8 @@
   let currentVersion = "";
   let versionLoaded = false;
   let checking = false;
+  let downloading = false;
+  let downloaded = false;
   let installing = false;
   let statusMessage = "";
   let statusIsError = false;
@@ -23,7 +26,7 @@
   });
 
   onDestroy(() => {
-    if (availableUpdate && !installing && !checking) {
+    if (availableUpdate && !installing && !checking && !downloading) {
       void closeAppUpdate(availableUpdate).catch(() => {});
     }
   });
@@ -41,6 +44,7 @@
   async function discardUpdate(): Promise<void> {
     const update = availableUpdate;
     availableUpdate = null;
+    downloaded = false;
 
     if (update) {
       await closeAppUpdate(update).catch(() => {});
@@ -48,7 +52,7 @@
   }
 
   async function check(): Promise<void> {
-    if (checking || installing) {
+    if (checking || downloading || installing) {
       return;
     }
 
@@ -77,40 +81,62 @@
     }
   }
 
-  async function install(): Promise<void> {
-    if (!availableUpdate || installing) {
+  async function download(): Promise<void> {
+    if (!availableUpdate || downloading || downloaded || installing) {
       return;
     }
 
     const update = availableUpdate;
-    installing = true;
+    downloading = true;
     statusIsError = false;
     statusMessage = "正在下载更新…";
 
-    let downloaded = 0;
+    let downloadedBytes = 0;
     let total = 0;
 
     try {
-      await installAppUpdate(update, (event: AppUpdateProgress) => {
+      await downloadAppUpdate(update, (event: AppUpdateProgress) => {
         if (event.event === "Started") {
-          downloaded = 0;
+          downloadedBytes = 0;
           total = event.data.contentLength ?? 0;
           statusMessage =
             total > 0 ? "正在下载更新… 0%" : "正在下载更新…";
         } else if (event.event === "Progress") {
-          downloaded += event.data.chunkLength;
+          downloadedBytes += event.data.chunkLength;
           statusMessage =
             total > 0
-              ? `正在下载更新… ${Math.min(100, Math.round((downloaded / total) * 100))}%`
-              : `正在下载更新… ${formatMegabytes(downloaded)}`;
+              ? `正在下载更新… ${Math.min(100, Math.round((downloadedBytes / total) * 100))}%`
+              : `正在下载更新… ${formatMegabytes(downloadedBytes)}`;
         } else {
-          statusMessage = "下载完成，正在安装更新，应用将自动重启…";
+          statusMessage = "下载完成，正在校验更新包…";
         }
       });
-      statusMessage = "更新已安装，正在重启应用…";
+      downloaded = true;
+      statusMessage = "下载完成，点击「安装」开始更新。";
     } catch (error) {
       statusIsError = true;
       statusMessage = normalizeError(error);
+    } finally {
+      downloading = false;
+    }
+  }
+
+  async function install(): Promise<void> {
+    if (!availableUpdate || !downloaded || installing) {
+      return;
+    }
+
+    installing = true;
+    statusIsError = false;
+    statusMessage = "正在启动安装程序，应用将退出…";
+
+    try {
+      await installAppUpdate(availableUpdate);
+      statusMessage = "安装程序已启动。";
+    } catch (error) {
+      statusIsError = true;
+      statusMessage = normalizeError(error);
+    } finally {
       installing = false;
     }
   }
@@ -130,13 +156,19 @@
         : "读取中…"}
   </p>
   <div class="actions">
-    <button type="button" on:click={check} disabled={checking || installing}>
+    <button type="button" on:click={check} disabled={checking || downloading || installing}>
       {checking ? "检查中…" : "检查更新"}
     </button>
     {#if availableUpdate}
-      <button type="button" on:click={install} disabled={installing}>
-        {installing ? "更新中…" : "下载并安装更新"}
-      </button>
+      {#if downloaded}
+        <button type="button" on:click={install} disabled={installing || checking || downloading}>
+          {installing ? "正在打开安装程序…" : "安装"}
+        </button>
+      {:else}
+        <button type="button" on:click={download} disabled={downloading || checking || installing}>
+          {downloading ? "下载中…" : "下载更新"}
+        </button>
+      {/if}
     {/if}
   </div>
   {#if statusMessage}

@@ -53,8 +53,8 @@
 
 1. 设置页挂载 `UpdateSettings`，通过 `@tauri-apps/api/app` 的 `getVersion` 读取当前版本；此步骤不访问网络。
 2. 用户点击「检查更新」后，前端服务调用官方 `@tauri-apps/plugin-updater` 的 `check()`，由 Rust 侧 updater 插件请求配置的 `latest.json` 端点并用 SemVer 比较版本。
-3. 发现新版本时，前端显示版本号和「下载并安装更新」；用户确认后调用 `downloadAndInstall`，由更新器下载并按配置的公钥校验 `.sig` 更新签名。
-4. Windows 下应用在安装前自动退出；NSIS 安装程序按 `currentUser` 安装模式以 passive 方式覆盖旧版本，并依据 `/P /R` 自动重启应用，不需要前端打开浏览器或保存第二个应用。
+3. 发现新版本时，前端显示版本号和「下载更新」；用户点击后调用 `download()`，由更新器下载并按配置的公钥校验 `.sig` 更新签名。下载完成后按钮变为「安装」，此时不安装。
+4. 用户点击「安装」后调用 `install()`：应用退出，插件以 `/UPDATE` 启动 NSIS `basicUi` 安装向导；向导显示目录选择和完成页，完成页默认勾选启动新版本。插件不传 `/P` 或 `/R`，不进行静默安装或自动重启。
 5. 检查状态、下载进度和错误只保存在当前界面；应用不自动在启动时检查，也没有后台轮询。
 
 实现设计见 [软件更新检查与发布](software-update.md)，链路定义见 [UPDATE_001](../../flow-map/update/INDEX.md)。

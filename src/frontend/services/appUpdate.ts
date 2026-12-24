@@ -25,15 +25,23 @@ export async function checkAppUpdate(): Promise<Update | null> {
   return check({ timeout: 15000 });
 }
 
-export async function installAppUpdate(
+export async function downloadAppUpdate(
   update: Update,
   onProgress: (event: DownloadEvent) => void
 ): Promise<void> {
   if (!isTauriRuntime()) {
+    throw new Error("下载更新仅在桌面应用中可用");
+  }
+
+  await update.download(onProgress);
+}
+
+export async function installAppUpdate(update: Update): Promise<void> {
+  if (!isTauriRuntime()) {
     throw new Error("安装更新仅在桌面应用中可用");
   }
 
-  await update.downloadAndInstall(onProgress);
+  await update.install();
 }
 
 export async function closeAppUpdate(update: Update): Promise<void> {
