@@ -8,7 +8,7 @@
 
 正式版本发布在 [GitHub Releases](https://github.com/TaoJinGe/Windows-Translator/releases/latest)。自 v0.2.0 起使用 Windows x64 NSIS 安装版交付，不再发布便携 EXE 或 MSI；Release 提供安装程序、同版本 `.sig`、`latest.json` 和 `SHA256SUMS.txt`。
 
-首次使用请下载安装程序并按向导安装。自 v0.2.3 起安装模式为所有用户（需要管理员授权），默认安装到 D:\Program Files (x86)\Windows Translator；如果 D 盘不是可用固定磁盘，则使用 C:\Program Files (x86)\Windows Translator。安装目录页提供「切换盘符」和「浏览...」按钮。如果你使用的是 v0.1.0 便携 EXE，请手动安装一次当前安装版（v0.2.0 或更新版本）；安装完成后旧 EXE 可删除。如果你曾安装 v0.1.0 的 MSI，请先在 Windows 的「应用」中卸载旧 MSI，再运行当前安装程序，避免保留两套安装。
+首次使用请下载安装程序并按向导安装。自 v0.2.3 起安装模式为所有用户（需要管理员授权），默认安装到 D:\Program Files (x86)\Windows Translator；如果 D 盘不是可用固定磁盘，则使用 C:\Program Files (x86)\Windows Translator。安装目录页提供盘符下拉框（列出可用固定磁盘）和「浏览...」按钮。如果你使用的是 v0.1.0 便携 EXE，请手动安装一次当前安装版（v0.2.0 或更新版本）；安装完成后旧 EXE 可删除。如果你曾安装 v0.1.0 的 MSI，请先在 Windows 的「应用」中卸载旧 MSI，再运行当前安装程序，避免保留两套安装。
 
 从 v0.2.2 及更早的当前用户安装版升级时，安装器会先移除旧版本（设置与翻译历史保留），再安装到新的所有用户目录。
 

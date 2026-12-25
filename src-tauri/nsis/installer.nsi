@@ -75,7 +75,7 @@ Var OldMainBinaryName
 Var InstallDirectoryPage
 Var InstallDirectoryEdit
 Var InstallDirectoryBrowseButton
-Var InstallDirectoryDriveButton
+Var InstallDirectoryDriveBox
 Var FixedDriveList
 
 Name "${PRODUCTNAME}"
@@ -386,7 +386,7 @@ Function PageLeaveReinstall
   reinst_done:
 FunctionEnd
 
-; 5. Choose install directory page (custom page with a fixed-drive switch button)
+; 5. Choose install directory page (custom page with a fixed-drive drop-down list)
 Function SetDefaultInstallDirectory
   ; Prefer a fixed D: drive. If it is unavailable, use the system drive's Program Files (x86) directory.
   StrCpy $0 "D:\"
@@ -426,65 +426,76 @@ Function InstallDirectoryPageCreate
     Abort
   ${EndIf}
 
-  !insertmacro MUI_HEADER_TEXT "选择安装位置" "选择 Windows Translator 的安装文件夹。"
+  !insertmacro MUI_HEADER_TEXT "选择目标位置" "您想将 Windows Translator 安装在哪里？"
 
-  ${NSD_CreateLabel} 0 0 100% 12u "选择 Windows Translator 的安装文件夹："
+  ${NSD_CreateLabel} 0 0 100% 20u "安装程序会将 Windows Translator 安装到下面的文件夹中。$\r$\n点击「下一步」继续。如需选择其他文件夹，请点击「浏览」；可通过盘符下拉框切换磁盘。"
   Pop $0
 
-  ${NSD_CreateText} 0 16u 76% 14u "$INSTDIR"
+  ${NSD_CreateText} 0 28u 56% 14u "$INSTDIR"
   Pop $InstallDirectoryEdit
-  ${NSD_CreateButton} 78% 16u 22% 14u "浏览..."
+
+  ${NSD_CreateDropList} 58% 28u 16% 80u ""
+  Pop $InstallDirectoryDriveBox
+  ${NSD_OnChange} $InstallDirectoryDriveBox InstallDirectoryDriveSelectionChanged
+
+  ${NSD_CreateButton} 76% 28u 24% 14u "浏览..."
   Pop $InstallDirectoryBrowseButton
   ${NSD_OnClick} $InstallDirectoryBrowseButton InstallDirectoryBrowse
 
-  ${NSD_CreateButton} 0 38u 100% 16u "切换盘符"
-  Pop $InstallDirectoryDriveButton
-  ${NSD_OnClick} $InstallDirectoryDriveButton InstallDirectorySwitchDrive
+  ${NSD_CreateLabel} 0 62u 100% 32u "默认目录：D:\Program Files (x86)\Windows Translator（D 盘为可用固定磁盘时）；否则 C:\Program Files (x86)\Windows Translator。$\r$\n安装到所有用户，安装或更新时需要管理员授权。"
+  Pop $0
 
-  ${NSD_CreateLabel} 0 62u 100% 28u "D 盘为可用固定磁盘时，默认使用 D:\Program Files (x86)\Windows Translator；否则使用 C:\Program Files (x86)\Windows Translator。"
-  Pop $0
-  ${NSD_CreateLabel} 0 94u 100% 20u "安装到所有用户。安装或更新时 Windows 会请求管理员授权。"
-  Pop $0
+  ; Populate the drive drop-down list.
+  StrLen $R0 $FixedDriveList
+  StrCpy $R1 0
+  fixed_drive_populate:
+    StrCmp $R1 $R0 fixed_drives_populated
+    StrCpy $R2 $FixedDriveList 1 $R1
+    StrCpy $R3 "$R2:"
+    ${NSD_CB_AddString} $InstallDirectoryDriveBox "$R3"
+    Pop $0
+    IntOp $R1 $R1 + 1
+    Goto fixed_drive_populate
+  fixed_drives_populated:
+
+  StrCpy $R0 $INSTDIR 1
+  StrCpy $R0 "$R0:"
+  ${NSD_CB_SelectStringExact} $InstallDirectoryDriveBox "$R0"
+  ${NSD_CB_GetSelectionIndex} $InstallDirectoryDriveBox $R1
+  ${If} $R1 < 0
+  ${AndIf} $R0 != ""
+    ${NSD_CB_SetSelectionIndex} $InstallDirectoryDriveBox 0
+  ${EndIf}
 
   nsDialogs::Show
 FunctionEnd
 
 Function InstallDirectoryBrowse
+  Pop $0 ; callback control handle
   nsDialogs::SelectFolderDialog "选择 Windows Translator 的安装文件夹" "$INSTDIR"
-  Pop $0
-  StrCmp $0 "error" install_directory_browse_done
-  StrCmp $0 "" install_directory_browse_done
-  StrCpy $INSTDIR $0
+  Pop $R0
+  StrCmp $R0 "error" install_directory_browse_done
+  StrCmp $R0 "" install_directory_browse_done
+  StrCpy $INSTDIR $R0
   ${NSD_SetText} $InstallDirectoryEdit "$INSTDIR"
+  StrCpy $R1 $INSTDIR 1
+  StrCpy $R1 "$R1:"
+  ${NSD_CB_SelectStringExact} $InstallDirectoryDriveBox "$R1"
   install_directory_browse_done:
 FunctionEnd
 
-Function InstallDirectorySwitchDrive
-  Call BuildFixedDriveList
-  StrLen $R0 $FixedDriveList
-  ${If} $R0 < 2
+Function InstallDirectoryDriveSelectionChanged
+  Pop $0 ; callback control handle
+  ${NSD_CB_GetSelectionIndex} $InstallDirectoryDriveBox $R0
+  ${If} $R0 < 0
     Return
   ${EndIf}
-  StrCpy $R1 $INSTDIR 1
-  StrCpy $R2 0
-  fixed_drive_find:
-    StrCpy $R3 $FixedDriveList 1 $R2
-    StrCmp $R3 "" fixed_drive_not_found
-    StrCmp $R3 $R1 fixed_drive_found
-    IntOp $R2 $R2 + 1
-    Goto fixed_drive_find
-  fixed_drive_found:
-    IntOp $R2 $R2 + 1
-    ${If} $R2 >= $R0
-      StrCpy $R2 0
-    ${EndIf}
-    Goto fixed_drive_apply
-  fixed_drive_not_found:
-    StrCpy $R2 0
-  fixed_drive_apply:
-    StrCpy $R3 $FixedDriveList 1 $R2
-    StrCpy $INSTDIR "$R3:\Program Files (x86)\${PRODUCTNAME}"
-    ${NSD_SetText} $InstallDirectoryEdit "$INSTDIR"
+  StrCpy $R1 $FixedDriveList 1 $R0
+  ${If} $R1 == ""
+    Return
+  ${EndIf}
+  StrCpy $INSTDIR "$R1:\Program Files (x86)\${PRODUCTNAME}"
+  ${NSD_SetText} $InstallDirectoryEdit "$INSTDIR"
 FunctionEnd
 
 Function InstallDirectoryPageLeave

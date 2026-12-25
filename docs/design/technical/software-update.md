@@ -14,7 +14,7 @@
 
 - 仅构建 Windows x64。`tauri.conf.json` 的打包目标从 MSI 改为 NSIS；v0.2.0 起 Release 不提供便携 EXE或 MSI。
 - NSIS 安装模式自 v0.2.3 起为 `perMachine`（所有用户），安装和更新会触发 Windows UAC；卸载信息保存在 HKLM。
-- 默认安装到 `D:\Program Files (x86)\Windows Translator`（D 为可用固定磁盘时），否则使用 `C:\Program Files (x86)\Windows Translator`。目录页提供独立的「切换盘符」按钮和「浏览...」按钮，并启用简体中文语言选择页；模板与迁移细节见 [Windows 安装器与自定义 NSIS 模板](installer.md)。
+- 默认安装到 `D:\Program Files (x86)\Windows Translator`（D 为可用固定磁盘时），否则使用 `C:\Program Files (x86)\Windows Translator`。目录页提供盘符下拉框和「浏览...」按钮，并启用简体中文语言选择页；模板与迁移细节见 [Windows 安装器与自定义 NSIS 模板](installer.md)。
 - 更新器 Windows 安装模式为 `basicUi`：安装器显示完整 NSIS 向导，包含安装目录页、安装页和完成页；插件传递 `/UPDATE`，不传 `/P` 或 `/R`，由完成页默认勾选的启动项启动新版本。
 - 本地 `release/` 只复制一个带版本号的安装程序及其 `.sig`；GitHub Release 资产使用稳定的无空格名称，避免平台规范化文件名后再改链接。
 
@@ -66,4 +66,4 @@
 - 验收不包含：Windows Authenticode 代码签名、差分更新、启动时自动检查、后台静默更新或自动降级。
 - 实际在另一台机器上完成一次跨版本覆盖升级依赖发布后的安装与网络环境；如未进行，需要在任务记录中如实说明，不把构建通过等同于完整人工升级验证。
 - 本次安装向导流程（点击「安装」→ 应用退出 → 目录选择 → 安装 → 完成页启动）尚未在实机上手工点击验证；发布后应补做。
-- v0.2.3 的 perMachine UAC、可切换盘符的目录页和旧 currentUser 自动清理同样尚未在实机上点击验证；验证前不要把构建成功等同于完整人工升级验收。
+- v0.2.3 的 perMachine UAC、可切换盘符的目录页和旧 currentUser 自动清理同样尚未在实机上点击验证；v0.2.4 的盘符下拉选择也尚未手工点击验证。验证前不要把构建成功等同于完整人工升级验收。

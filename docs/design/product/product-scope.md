@@ -56,7 +56,7 @@ Windows Translator 是一个轻量的 Windows 桌面 AI 翻译工具。项目 RE
 - 检查来源固定为当前仓库 GitHub Releases 的 `latest.json`；由 Tauri 官方更新器比较版本并校验安装包签名。
 - 发现新版本后显示「下载更新」，点击后开始下载；界面显示下载进度和校验状态，下载完成后按钮变为「安装」，不会自动安装。
 - 点击「安装」后由 Tauri 退出应用并打开 NSIS 安装向导（`basicUi`）；向导显示简体中文语言选择页、欢迎页、目录页、安装页和默认勾选启动的完成页。
-- 自 v0.2.3 起安装模式为 `perMachine`，需要管理员授权；默认安装到 D:\Program Files (x86)\Windows Translator（D 为可用固定磁盘时），否则使用 C:\Program Files (x86)\Windows Translator。目录页提供独立的「切换盘符」按钮和「浏览...」按钮，并预创建所选目录。旧 currentUser 安装会在安装前自动清理，用户设置与历史保留。
+- 自 v0.2.3 起安装模式为 `perMachine`，需要管理员授权；默认安装到 D:\Program Files (x86)\Windows Translator（D 为可用固定磁盘时），否则使用 C:\Program Files (x86)\Windows Translator。目录页提供盘符下拉框和「浏览...」按钮，并预创建所选目录。旧 currentUser 安装会在安装前自动清理，用户设置与历史保留。
 - 当前未在启动时自动检查更新，也没有后台轮询；检查、下载或安装失败时显示可读错误，不把失败当作已是最新版本或安装成功。
 - 当前安装程序未配置 Windows 代码签名；更新包使用 Tauri 更新签名，应用安装前会校验。发布说明和 README 需如实提示并给出校验方式。
 - `v0.1.0` 的便携 EXE 没有安装版更新器；需要手动安装一次 `v0.2.0` 或更新版本，之后由安装版自动覆盖更新；旧便携 EXE 可由用户自行删除。
