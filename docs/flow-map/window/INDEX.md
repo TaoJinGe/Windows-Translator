@@ -1,22 +1,22 @@
 # 功能详细索引：启动与窗口系统
 
-覆盖范围：启动初始化、主窗口显示/隐藏、全局快捷键、托盘、关闭与退出、位置与置顶。上级：[功能地图总索引](../INDEX.md)。
+覆盖范围：启动初始化与首屏可见性、主窗口显示/隐藏、全局快捷键、托盘、关闭与退出、位置与置顶。上级：[功能地图总索引](../INDEX.md)。
 
 ### STARTUP_001 应用启动初始化
 
 FLOW_ID：STARTUP_001
-功能名称：初始化 Tauri 后端并显示主窗口
-入口：可执行文件启动；前端 `AppLifecycle`/`AppStartup`
+功能名称：初始化 Tauri 后端并按启动来源与静默设置显示主窗口
+入口：可执行文件启动（开机自启携带 `--autostart`）；前端 `AppLifecycle`/`AppStartup`
 触发点：进程启动、Tauri setup 回调、前端根组件挂载
-客户端文件：`src/frontend/components/AppLifecycle.svelte`、`AppStartup.svelte`、`stores/loadSettings.ts`、`services/showMainWindowApi.ts`
-客户端函数或事件：`AppStartup.initializeWindow` → `loadSettings` → `showMainWindow`
-API/服务端入口：Tauri setup（非 command）；前端调用 `get_settings`、`show_main_window`
-服务端核心文件：`src-tauri/src/main.rs`、`lib.rs`、`app_run.rs`、`app_state.rs`、`app_clipboard_plugin.rs`、`app_global_shortcut_plugin.rs`、`app_setup.rs`、`app_setup_settings.rs`、`app_setup_window.rs`、`app_setup_autostart*.rs`、`app_setup_tray.rs`、`app_setup_hotkey.rs`、`config/*`、`storage/settings_store.rs`
-数据影响：读取 `settings.json`；可能创建/更新开机自启动项；初始化托盘和全局快捷键
-状态变化：`tauri.conf.json` 中主窗口初始 `visible:false`；setup 应用窗口偏好、自启动、托盘、快捷键；前端加载设置后显示并聚焦主窗口。自启动与启动快捷键失败被忽略，托盘创建失败会使 setup 返回错误
+客户端文件：`src/frontend/components/AppLifecycle.svelte`、`AppStartup.svelte`、`stores/loadSettings.ts`、`services/showMainWindowApi.ts`、`services/shouldShowMainWindowOnStartupApi.ts`
+客户端函数或事件：`AppStartup.initializeWindow` → `loadSettings` → `shouldShowMainWindowOnStartup` → 条件调用 `showMainWindow`
+API/服务端入口：Tauri setup（非 command）；前端调用 `get_settings`、`should_show_main_window_on_startup`、`show_main_window`
+服务端核心文件：`src-tauri/src/main.rs`、`lib.rs`、`app_run.rs`、`app_state.rs`、`app_clipboard_plugin.rs`、`app_global_shortcut_plugin.rs`、`app_setup.rs`、`app_setup_settings.rs`、`app_setup_window.rs`、`app_setup_autostart*.rs`、`app_setup_tray.rs`、`app_setup_hotkey.rs`、`startup.rs`、`commands/startup.rs`、`config/*`、`storage/settings_store.rs`
+数据影响：读取 `settings.json`（含 `silentStartup`、`showMainWindowOnManualLaunch`）；按 `launchAtStartup || silentStartup` 同步开机自启并在注册命令附加 `--autostart`；初始化托盘和全局快捷键
+状态变化：`tauri.conf.json` 中主窗口初始 `visible:false`；setup 应用窗口偏好、自启动、托盘、快捷键；前端加载设置后调用启动可见性命令，`true` 时显示并聚焦主窗口，`false` 时保持隐藏并驻留托盘。静默启动关闭时始终显示；静默启动开启时，`--autostart` 启动始终隐藏，手动启动仅在 `showMainWindowOnManualLaunch` 开启时显示；设置读取或查询失败时记录错误并回退显示。自启动与启动快捷键失败被忽略，托盘创建失败会使 setup 返回错误
 关联功能：`SETTINGS_001`、`WINDOW_001`、`WINDOW_002`、`WINDOW_007`
 风险等级：高（启动顺序影响窗口显示、托盘常驻和系统集成；部分初始化错误被静默忽略）
-验证方式：正常启动后确认窗口出现、托盘存在、默认热键可切换窗口；使用无效/被占用热键启动，观察应用是否仍启动及控制台错误；检查 `settings.json` 被读取且未丢失
+验证方式：静默启动关闭时正常启动确认窗口出现、托盘存在、默认热键可切换窗口；开启静默启动且手动直接显示关闭时，普通启动与 `--autostart` 启动都只出现托盘图标；开启手动直接显示后，普通启动显示主窗口而 `--autostart` 启动仍隐藏；检查 `settings.json` 被读取且未丢失，热键仍可唤出窗口
 状态：已实现
 
 ### WINDOW_001 显示或隐藏主窗口
@@ -24,7 +24,7 @@ API/服务端入口：Tauri setup（非 command）；前端调用 `get_settings`
 FLOW_ID：WINDOW_001
 功能名称：通过前端命令或 Escape 显示/隐藏主窗口
 入口：前端显示命令、Escape 键；后端命令接口
-触发点：`AppStartup` 启动后显示；页面按下 Escape；调用 `show_main_window`、`hide_main_window`、`toggle_main_window`
+触发点：`AppStartup` 按启动可见性结果条件显示；页面按下 Escape；调用 `show_main_window`、`hide_main_window`、`toggle_main_window`
 客户端文件：`src/frontend/components/AppEscapeHideShortcut.svelte`、`AppLifecycle.svelte`、`services/showMainWindowApi.ts`、`hideMainWindowApi.ts`
 客户端函数或事件：Escape → `hideMainWindow`；`showMainWindow`；命令返回
 API/服务端入口：Tauri commands `show_main_window`、`hide_main_window`、`toggle_main_window`（最后一项当前无前端调用）

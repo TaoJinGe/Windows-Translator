@@ -18,6 +18,7 @@ mod autostart;
 mod commands;
 mod config;
 mod hotkey;
+mod startup;
 mod storage;
 mod tray;
 mod window;

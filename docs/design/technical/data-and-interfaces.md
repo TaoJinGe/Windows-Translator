@@ -15,7 +15,7 @@
 
 | 字段 | 默认值 | 用途/当前行为 |
 | --- | --- | --- |
-| `settingsVersion` | `2` | 设置版本；读取时归一化为当前版本 |
+| `settingsVersion` | `3` | 设置版本；读取时归一化为当前版本 |
 | `apiBaseUrl` | `https://api.openai.com/v1` | OpenAI 兼容 API 前缀；请求时拼接 `/chat/completions` |
 | `apiKey` | 空字符串 | Bearer Token；当前以普通字段保存在本地设置 JSON |
 | `model` | `gpt-4o-mini` | 请求模型名 |
@@ -27,7 +27,9 @@
 | `clearHotkey` | `Ctrl+Backspace` | 原文输入框聚焦时的页面快捷键 |
 | `alwaysOnTop` | `false` | 窗口置顶；当前读取时会被强制归一化为 `false` |
 | `streamOutput` | `false` | 是否启用流式翻译 |
-| `launchAtStartup` | `false` | 是否开机自启动 |
+| `launchAtStartup` | `false` | 是否开机自启动；`silentStartup` 开启时读取归一化为 `true` |
+| `silentStartup` | `false` | 静默启动；开启后自动启用开机自启，开机自启只在托盘运行，手动启动默认也只驻留托盘 |
+| `showMainWindowOnManualLaunch` | `false` | 静默启动开启时，手动启动是否直接显示主窗口；不影响开机启动、托盘和快捷键唤出 |
 | `rememberWindowPosition` | `false` | 是否记录并恢复窗口位置 |
 | `windowPositionX` | `null` | 已保存窗口 X 坐标（物理像素） |
 | `windowPositionY` | `null` | 已保存窗口 Y 坐标（物理像素） |
@@ -40,12 +42,21 @@
 读取设置时如果文件不存在，返回默认设置；存在则解析并执行归一化：
 
 - 版本为 0、源语言为 `auto` 且目标语言为 `zh-CN` 的旧值会被迁移；
-- 版本更新为 2；
+- 版本更新为 3；
 - 源/目标语言为空时回退默认值；
 - 默认语言对为空时尝试使用旧兼容字段，否则回退 `zh-CN|en`；不合法时回退；
+- `silentStartup` 为 `true` 时，读取会把 `launchAtStartup` 归一化为 `true`；保存前也执行同一归一化；
 - `alwaysOnTop` 当前会被无条件设置为 `false`。
 
 读取失败的设置不会自动重写；启动时该错误会回退默认设置，翻译命令则会返回错误。
+
+## 启动来源与主窗口自动显示
+
+- 开机自启动插件注册的命令携带 `--autostart` 参数；启动参数含该标记视为开机启动，否则视为手动启动。程序路径本身不参与参数匹配。
+- `should_show_main_window_on_startup` 无参数，返回布尔值；它读取当前设置和启动来源，不写设置、不改变窗口或托盘状态。
+- 静默启动关闭时，任何来源都返回 `true`；静默启动开启时，开机启动始终返回 `false`，手动启动仅在 `showMainWindowOnManualLaunch` 为 `true` 时返回 `true`。
+- 前端启动加载完成后调用该命令；返回 `false` 时保持主窗口初始隐藏，托盘仍已创建。读取或查询失败时前端记录错误并回退为显示主窗口。
+- 托盘左键、托盘「设置」、托盘「显示/隐藏」与全局快捷键仍可直接显示主窗口，不受启动可见性结果限制。
 
 ## 历史模型
 
@@ -73,6 +84,7 @@
 | `copy_to_clipboard` | `text` | 空 | 写入系统剪贴板 |
 | `show_main_window` | 无 | 空 | 恢复最小化、显示并聚焦窗口 |
 | `hide_main_window` | 无 | 空 | 隐藏窗口 |
+| `should_show_main_window_on_startup` | 无 | 布尔值 | 按启动来源和静默启动设置决定启动时是否自动显示主窗口 |
 
 ### 后端注册但当前前端未调用
 
@@ -86,7 +98,7 @@
 
 ### 浏览器预览降级
 
-非 Tauri 环境中，设置读取返回默认设置，设置保存原样返回，历史读取返回空数组，窗口/历史清空/剪贴板命令无操作，事件监听返回空取消函数。浏览器环境下的译文复制改用 `navigator.clipboard`，但 `translate_text` 没有降级，会调用失败。更新器检查、下载安装和版本读取依赖桌面环境，浏览器预览不提供真实更新操作。
+非 Tauri 环境中，设置读取返回默认设置，设置保存原样返回，启动可见性查询返回 `true`，历史读取返回空数组，窗口/历史清空/剪贴板命令无操作，事件监听返回空取消函数。浏览器环境下的译文复制改用 `navigator.clipboard`，但 `translate_text` 没有降级，会调用失败。更新器检查、下载安装和版本读取依赖桌面环境，浏览器预览不提供真实更新操作。
 
 ## 外部翻译接口
 

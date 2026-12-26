@@ -8,17 +8,18 @@
 - `src-tauri/src/lib.rs` —— 声明后端模块并暴露 `run()`，转发到应用运行入口（影响后端模块组织）
 - `src-tauri/src/app_run.rs` —— 组装 Tauri Builder：注册 HTTP 客户端、插件、setup、窗口事件和命令处理器（影响启动、事件与 API 注册；关联 FLOW_ID：`STARTUP_001`）
 - `src-tauri/src/app_state.rs` —— 通过 `manage` 注入共享 `reqwest::Client`（影响翻译网络请求；关联 FLOW_ID：`TRANSLATE_001`）
-- `src-tauri/src/app_setup.rs` —— setup 主流程：安装自启动插件、读设置、应用窗口偏好、同步自启动、创建托盘、注册全局快捷键（关联 FLOW_ID：`STARTUP_001`）
+- `src-tauri/src/app_setup.rs` —— setup 主流程：安装自启动插件、读设置、应用窗口偏好、按有效自启状态同步自启动、创建托盘、注册全局快捷键（关联 FLOW_ID：`STARTUP_001`）
 - `src-tauri/src/app_setup_settings.rs` —— 启动读取设置，失败时回退默认设置（关联 FLOW_ID：`STARTUP_001`）
 - `src-tauri/src/app_setup_window.rs` —— 启动时应用置顶和窗口位置偏好（关联 FLOW_ID：`STARTUP_001`、`WINDOW_007`）
-- `src-tauri/src/app_setup_autostart.rs` —— 启动时按设置同步开机自启动（关联 FLOW_ID：`STARTUP_001`）
-- `src-tauri/src/app_setup_autostart_plugin.rs` —— 安装 `tauri-plugin-autostart`（桌面平台；影响开机自启动能力）
+- `src-tauri/src/app_setup_autostart.rs` —— 启动时按 `launchAtStartup` 或 `silentStartup` 的有效值同步开机自启动（关联 FLOW_ID：`STARTUP_001`）
+- `src-tauri/src/app_setup_autostart_plugin.rs` —— 安装 `tauri-plugin-autostart`，给开机启动注册命令附加 `--autostart` 参数（影响开机自启动来源识别）
 - `src-tauri/src/app_setup_tray.rs` —— 启动时创建系统托盘（关联 FLOW_ID：`STARTUP_001`、`WINDOW_003`）
 - `src-tauri/src/app_setup_hotkey.rs` —— 启动时注册全局快捷键（关联 FLOW_ID：`STARTUP_001`、`WINDOW_002`）
 - `src-tauri/src/app_clipboard_plugin.rs` —— 安装剪贴板管理器插件（关联 FLOW_ID：`TRANSLATE_003`、`HISTORY_003`）
 - `src-tauri/src/app_global_shortcut_plugin.rs` —— 安装全局快捷键插件（关联 FLOW_ID：`WINDOW_002`）
 - `src-tauri/src/app_updater_plugin.rs` —— 安装官方 Tauri Updater 插件，为设置页检查、下载和安装更新提供后端能力（关联 FLOW_ID：`UPDATE_001`）
 - `src-tauri/src/autostart.rs` —— 桌面平台启用/禁用开机自启动，非桌面平台返回空操作（关联 FLOW_ID：`STARTUP_001`、`SETTINGS_002`）
+- `src-tauri/src/startup.rs` —— 识别 `--autostart` 启动来源，计算静默启动/手动直接显示的主窗口可见性和开机自启有效状态（关联 FLOW_ID：`STARTUP_001`、`SETTINGS_001`、`SETTINGS_002`）
 
 ## 窗口事件
 
@@ -29,7 +30,7 @@
 ## 功能子目录
 
 - `src-tauri/src/api/` —— OpenAI 兼容请求构造、HTTP/SSE 翻译、流事件与思考内容过滤（影响翻译链路；详见 [代码详细索引](api/INDEX.md)）
-- `src-tauri/src/commands/` —— 暴露给前端的 Tauri 命令与设置/翻译副作用模块（影响前后端边界；详见 [代码详细索引](commands/INDEX.md)）
+- `src-tauri/src/commands/` —— 暴露给前端的 Tauri 命令、启动可见性查询与设置/翻译副作用模块（影响前后端边界；详见 [代码详细索引](commands/INDEX.md)）
 - `src-tauri/src/config/` —— 设置结构、默认值、迁移归一化与语言对校验（影响设置读写；详见 [代码详细索引](config/INDEX.md)）
 - `src-tauri/src/hotkey/` —— 全局快捷键注册、更新、回滚与按键解析（影响窗口切换入口；详见 [代码详细索引](hotkey/INDEX.md)）
 - `src-tauri/src/storage/` —— 设置与历史的 JSON 路径、读写和窗口位置写入（影响本地持久化；详见 [代码详细索引](storage/INDEX.md)）

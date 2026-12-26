@@ -21,3 +21,14 @@ input.recording {
   align-items: center;
   gap: 8px !important;
 }
+
+.setting-hint {
+  margin: -2px 0 2px 24px;
+  color: #5f6b75;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.setting-subcheck {
+  margin-left: 24px;
+}

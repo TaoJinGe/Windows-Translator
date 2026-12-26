@@ -5,7 +5,7 @@
 ## 应用壳与生命周期
 
 - `src/frontend/components/AppLifecycle.svelte` —— 挂载启动、设置打开监听与 Escape 隐藏三个生命周期组件（影响全局启动和窗口快捷行为）
-- `src/frontend/components/AppStartup.svelte` —— 启动时加载设置，随后显示主窗口（影响启动流程；关联 FLOW_ID：`SETTINGS_001`、`WINDOW_001`）
+- `src/frontend/components/AppStartup.svelte` —— 启动时加载设置并查询启动可见性，非静默启动按规则显示主窗口（影响启动流程；关联 FLOW_ID：`SETTINGS_001`、`STARTUP_001`、`WINDOW_001`）
 - `src/frontend/components/AppOpenSettingsListener.svelte` —— 监听后端 `open-settings` 事件并切换到设置页（影响托盘设置入口；关联 FLOW_ID：`WINDOW_004`）
 - `src/frontend/components/AppEscapeHideShortcut.svelte` —— 监听页面 Escape 键并隐藏主窗口（影响窗口快捷隐藏；关联 FLOW_ID：`WINDOW_001`）
 - `src/frontend/components/AppNav.svelte` —— 主导航按钮，切换翻译/历史/设置视图（影响页面导航；关联 FLOW_ID：`NAV_001`）
@@ -29,7 +29,7 @@
 - `src/frontend/components/TranslationSettings.svelte` —— 默认互译语言下拉框（影响默认语言对配置）
 - `src/frontend/components/HotkeySettings.svelte` —— 组合三个快捷键输入项（影响快捷键配置 UI）
 - `src/frontend/components/HotkeyInput.svelte` —— 只读快捷键录入框，聚焦/点击开始录制、按键完成录制（影响快捷键录制交互）
-- `src/frontend/components/WindowSettings.svelte` —— 关闭行为、窗口置顶、流式输出、开机自启动、窗口位置记忆选项（影响窗口与运行偏好）
+- `src/frontend/components/WindowSettings.svelte` —— 关闭行为、窗口置顶、流式输出、开机自启动、静默启动、手动启动直接显示主界面、窗口位置记忆选项（影响窗口与启动偏好；关联 FLOW_ID：`SETTINGS_002`）
 - `src/frontend/components/SaveSettingsButton.svelte` —— 提交按钮与保存状态提示（影响设置提交）
 - `src/frontend/components/UpdateSettings.svelte` —— 更新区：显示当前版本、手动检查更新、显示新版本、分步下载和安装（下载完成后按钮变为「安装」），并调用官方更新器（影响软件更新交互；关联 FLOW_ID：`UPDATE_001`）
 

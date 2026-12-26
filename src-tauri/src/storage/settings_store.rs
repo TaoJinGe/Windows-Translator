@@ -73,6 +73,8 @@ mod tests {
             api_key: "test-key".to_string(),
             model: "test-model".to_string(),
             hotkey: "Ctrl+Alt+Y".to_string(),
+            silent_startup: true,
+            show_main_window_on_manual_launch: true,
             ..AppSettings::default()
         };
 
@@ -82,6 +84,9 @@ mod tests {
         assert_eq!(saved.api_key, "test-key");
         assert_eq!(saved.model, "test-model");
         assert_eq!(saved.hotkey, "Ctrl+Alt+Y");
+        assert!(saved.silent_startup);
+        assert!(saved.launch_at_startup);
+        assert!(saved.show_main_window_on_manual_launch);
 
         let _ = fs::remove_file(path);
     }
@@ -93,6 +98,39 @@ mod tests {
 
         assert_eq!(settings.hotkey, AppSettings::default().hotkey);
         assert_eq!(settings.model, AppSettings::default().model);
+    }
+
+    #[test]
+    fn legacy_settings_get_startup_defaults() {
+        let path = test_path("settings-legacy-startup.json");
+        fs::write(
+            &path,
+            r#"{"settingsVersion":2,"launchAtStartup":true,"model":"legacy-model"}"#,
+        )
+        .unwrap();
+
+        let settings = read_from_path(&path).unwrap();
+
+        assert_eq!(settings.settings_version, 3);
+        assert_eq!(settings.model, "legacy-model");
+        assert!(settings.launch_at_startup);
+        assert!(!settings.silent_startup);
+        assert!(!settings.show_main_window_on_manual_launch);
+
+        let _ = fs::remove_file(path);
+    }
+
+    #[test]
+    fn silent_startup_normalizes_launch_at_startup() {
+        let path = test_path("settings-silent-startup.json");
+        fs::write(&path, r#"{"silentStartup":true,"launchAtStartup":false}"#).unwrap();
+
+        let settings = read_from_path(&path).unwrap();
+
+        assert!(settings.silent_startup);
+        assert!(settings.launch_at_startup);
+
+        let _ = fs::remove_file(path);
     }
 
     #[test]

@@ -1,6 +1,6 @@
 # 代码详细索引：src/frontend/services
 
-覆盖范围：`src/frontend/services/` 下全部 21 个服务文件。上级：[代码详细索引：src/frontend](../INDEX.md)。
+覆盖范围：`src/frontend/services/` 下全部 22 个服务文件。上级：[代码详细索引：src/frontend](../INDEX.md)。
 
 ## 启动、设置与窗口 API
 
@@ -10,6 +10,7 @@
 - `src/frontend/services/clearHistoryApi.ts` —— 清空历史；Tauri 运行时调用 `clear_history`，否则无操作（关联 FLOW_ID：`HISTORY_002`）
 - `src/frontend/services/openSettingsEventApi.ts` —— 监听 `open-settings` 事件，返回取消监听函数；非 Tauri 环境为空实现（关联 FLOW_ID：`WINDOW_004`）
 - `src/frontend/services/showMainWindowApi.ts` —— Tauri 运行时调用 `show_main_window`（关联 FLOW_ID：`SETTINGS_001`、`WINDOW_001`）
+- `src/frontend/services/shouldShowMainWindowOnStartupApi.ts` —— Tauri 运行时调用 `should_show_main_window_on_startup` 查询启动时是否自动显示主窗口，浏览器预览返回 `true`（关联 FLOW_ID：`STARTUP_001`、`SETTINGS_001`）
 - `src/frontend/services/hideMainWindowApi.ts` —— Tauri 运行时调用 `hide_main_window`（关联 FLOW_ID：`WINDOW_001`）
 - `src/frontend/services/tauriRuntime.ts` —— 通过 `__TAURI_INTERNALS__` 判断是否处于 Tauri 运行时，供各 API 与服务分支（影响所有桌面能力降级）
 

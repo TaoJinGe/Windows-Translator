@@ -5,6 +5,7 @@ pub mod settings;
 pub mod settings_autostart;
 pub mod settings_hotkey;
 pub mod settings_window;
+pub mod startup;
 pub mod translate;
 pub mod translation_api_key;
 pub mod translation_history_append;
@@ -16,6 +17,7 @@ pub fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
         translate::translate_text,
         settings::get_settings,
         settings::save_settings,
+        startup::should_show_main_window_on_startup,
         history::get_history,
         history::clear_history,
         clipboard::copy_to_clipboard,

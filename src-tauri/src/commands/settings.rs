@@ -13,7 +13,8 @@ pub fn get_settings(app: AppHandle) -> Result<AppSettings, String> {
 }
 
 #[tauri::command]
-pub fn save_settings(app: AppHandle, settings: AppSettings) -> Result<AppSettings, String> {
+pub fn save_settings(app: AppHandle, mut settings: AppSettings) -> Result<AppSettings, String> {
+    settings.normalize_startup_flags();
     let old_settings = settings_store::read(&app).unwrap_or_default();
 
     sync_settings_hotkey(&app, &old_settings, &settings)?;

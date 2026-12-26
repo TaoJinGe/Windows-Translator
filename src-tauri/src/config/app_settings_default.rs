@@ -5,7 +5,8 @@ use super::default_languages::{DEFAULT_LANGUAGE_PAIR, SOURCE_LANG, TARGET_LANG};
 use super::default_model::MODEL;
 use super::default_settings_version::SETTINGS_VERSION;
 use super::default_window::{
-    ALWAYS_ON_TOP, CLOSE_ACTION, LAUNCH_AT_STARTUP, REMEMBER_WINDOW_POSITION, STREAM_OUTPUT,
+    ALWAYS_ON_TOP, CLOSE_ACTION, LAUNCH_AT_STARTUP, REMEMBER_WINDOW_POSITION,
+    SHOW_MAIN_WINDOW_ON_MANUAL_LAUNCH, SILENT_STARTUP, STREAM_OUTPUT,
 };
 
 impl Default for AppSettings {
@@ -26,6 +27,8 @@ impl Default for AppSettings {
             always_on_top: ALWAYS_ON_TOP,
             stream_output: STREAM_OUTPUT,
             launch_at_startup: LAUNCH_AT_STARTUP,
+            silent_startup: SILENT_STARTUP,
+            show_main_window_on_manual_launch: SHOW_MAIN_WINDOW_ON_MANUAL_LAUNCH,
             remember_window_position: REMEMBER_WINDOW_POSITION,
             window_position_x: None,
             window_position_y: None,

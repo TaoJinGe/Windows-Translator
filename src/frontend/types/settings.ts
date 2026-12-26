@@ -12,6 +12,8 @@ export interface AppSettings {
   alwaysOnTop: boolean;
   streamOutput: boolean;
   launchAtStartup: boolean;
+  silentStartup: boolean;
+  showMainWindowOnManualLaunch: boolean;
   rememberWindowPosition: boolean;
   windowPositionX: number | null;
   windowPositionY: number | null;
@@ -19,7 +21,7 @@ export interface AppSettings {
 }
 
 export const defaultSettings: AppSettings = {
-  settingsVersion: 2,
+  settingsVersion: 3,
   apiBaseUrl: "https://api.openai.com/v1",
   apiKey: "",
   model: "gpt-4o-mini",
@@ -32,6 +34,8 @@ export const defaultSettings: AppSettings = {
   alwaysOnTop: false,
   streamOutput: false,
   launchAtStartup: false,
+  silentStartup: false,
+  showMainWindowOnManualLaunch: false,
   rememberWindowPosition: false,
   windowPositionX: null,
   windowPositionY: null,

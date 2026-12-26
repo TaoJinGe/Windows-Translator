@@ -33,7 +33,14 @@ impl AppSettings {
             self.default_language_pair = DEFAULT_LANGUAGE_PAIR.to_string();
         }
 
+        self.normalize_startup_flags();
         self.always_on_top = false;
         self
+    }
+
+    pub fn normalize_startup_flags(&mut self) {
+        if self.silent_startup {
+            self.launch_at_startup = true;
+        }
     }
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { showMainWindow } from "../services/showMainWindowApi";
+  import { shouldShowMainWindowOnStartup } from "../services/shouldShowMainWindowOnStartupApi";
   import { loadSettings } from "../stores/loadSettings";
 
   onMount(() => {
@@ -12,7 +13,16 @@
       await loadSettings();
     } catch (error) {
       console.error(error);
-    } finally {
+    }
+
+    let showWindow = true;
+    try {
+      showWindow = await shouldShowMainWindowOnStartup();
+    } catch (error) {
+      console.error(error);
+    }
+
+    if (showWindow) {
       await showMainWindow();
     }
   }
