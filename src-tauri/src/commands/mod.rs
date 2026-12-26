@@ -10,6 +10,7 @@ pub mod translate;
 pub mod translation_api_key;
 pub mod translation_history_append;
 pub mod translation_history_item;
+pub mod update_installer;
 pub mod window;
 
 pub fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
@@ -18,6 +19,9 @@ pub fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
         settings::get_settings,
         settings::save_settings,
         startup::should_show_main_window_on_startup,
+        update_installer::prepare_update_installer,
+        update_installer::launch_update_installer,
+        update_installer::discard_update_installer,
         history::get_history,
         history::clear_history,
         clipboard::copy_to_clipboard,

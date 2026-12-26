@@ -21,6 +21,7 @@ mod hotkey;
 mod startup;
 mod storage;
 mod tray;
+mod update_installer;
 mod window;
 
 pub fn run() {

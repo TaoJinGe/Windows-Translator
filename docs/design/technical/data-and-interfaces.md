@@ -85,6 +85,9 @@
 | `show_main_window` | 无 | 空 | 恢复最小化、显示并聚焦窗口 |
 | `hide_main_window` | 无 | 空 | 隐藏窗口 |
 | `should_show_main_window_on_startup` | 无 | 布尔值 | 按启动来源和静默启动设置决定启动时是否自动显示主窗口 |
+| `prepare_update_installer` | `updateRid`、`onEvent` Channel | 暂存 ID | 通过公开 `Update::download` 下载并校验更新，写入临时安装程序并发送进度事件 |
+| `launch_update_installer` | `stagingId` | 空 | 用 `ShellExecuteW` 以 `/UPDATE` 打开 NSIS 安装向导，不退出应用 |
+| `discard_update_installer` | `stagingId` | 空 | 删除对应暂存安装程序并移除暂存记录 |
 
 ### 后端注册但当前前端未调用
 
@@ -114,9 +117,11 @@
 - 更新端点固定为 `https://github.com/TaoJinGe/Windows-Translator/releases/latest/download/latest.json`；由 Tauri Updater 插件发起 HTTPS 请求。
 - `latest.json` 包含 `version`、`notes`、`pub_date` 和 `platforms.windows-x86_64`；平台项包含安装程序的 `url` 与本次构建 `.sig` 文件的完整内容 `signature`。
 - 平台键为 `windows-x86_64`；安装程序 URL 指向当前标签下的 `windows-translator-setup-<版本>-x64.exe`，更新签名由 `tauri-plugin-updater` 使用 `src-tauri/tauri.conf.json` 的 `plugins.updater.pubkey` 校验。
-- 应用通过 `@tauri-apps/api/app` 的 `getVersion` 读取当前版本；通过 `@tauri-apps/plugin-updater` 的 `check` 检查版本、`download` 下载并校验、`install` 在用户点击「安装」后退出应用并启动 NSIS 向导。浏览器预览不提供这些操作。
+- 应用通过 `@tauri-apps/api/app` 的 `getVersion` 读取当前版本；通过 `@tauri-apps/plugin-updater` 的 `check` 检查版本。下载与安装不再调用官方的 JS `download()`/`install()`：前端调用自定义 `prepare_update_installer` 使用公开 `Update::download` 下载并校验，随后用 `launch_update_installer` 启动向导；浏览器预览不提供这些操作。
+- `prepare_update_installer` 将校验后的安装程序写入 `%TEMP%\windows-translator-update-<version>-<uuid>\windows-translator-setup-<version>-x64.exe`，仅把暂存 ID 返回前端；进度 Channel 的事件形状与官方 updater 的 `DownloadEvent` 一致（`Started`、`Progress`、`Finished`）。`UpdateInstallerStore` 在内存中保存暂存 ID 到路径的映射；重新检查、离页或丢弃时调用 `discard_update_installer` 清理文件，安装程序启动后不自动清理。
+- `launch_update_installer` 通过 `ShellExecuteW` 以 `open` 和 `/UPDATE` 启动暂存的 NSIS 安装程序，不调用会执行 `process::exit(0)` 的官方 `install()`；应用保持运行，直到 NSIS 更新模式的 `Section Install` 开始执行时自动关闭主程序。`/P`、`/S`、`/R` 不使用，更新流程固定为 `basicUi`。
 - 更新检查不读写设置或历史，不携带用户 API Key 或 GitHub Token，不自动在启动时执行。
-- 更新失败（网络、下载或签名校验失败）时不运行安装程序；点击「安装」后 Tauri 退出当前应用并启动 NSIS 向导，尝试覆盖旧版本，应用本身没有差分更新或自动降级能力。
+- 更新失败（网络、下载或签名校验失败）时不运行安装程序；点击「安装」后保持应用运行并先打开 NSIS 向导，进入安装前才自动退出，随后尝试覆盖旧版本；应用本身没有差分更新或自动降级能力。用户在进入安装前取消向导时，应用保持运行。
 - 更新器私钥只保存在构建机用户目录，不进入应用运行时配置；应用只持有公钥。
 
 ## 敏感数据

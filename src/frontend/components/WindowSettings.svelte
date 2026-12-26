@@ -26,9 +26,9 @@
   静默启动
 </label>
 <p class="setting-hint">开启后自动启用开机自启；开机时只在右下角托盘显示图标，保存后下次启动生效。</p>
-<label class="check setting-subcheck">
-  <input type="checkbox" bind:checked={form.showMainWindowOnManualLaunch} disabled={!form.silentStartup} />
+<label class="check">
+  <input type="checkbox" bind:checked={form.showMainWindowOnManualLaunch} />
   手动启动时直接打开主界面
 </label>
-<p class="setting-hint">开启静默启动后，未勾选此项时手动启动也只显示托盘图标；开机启动始终不显示主界面。</p>
+<p class="setting-hint">这是独立设置：开启静默启动后，未勾选此项时手动启动只显示托盘图标；关闭静默启动时手动启动始终直接打开主界面。</p>
 <label class="check"><input type="checkbox" bind:checked={form.rememberWindowPosition} /> 上次关闭位置打开</label>

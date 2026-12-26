@@ -37,4 +37,4 @@
 
 ## 软件更新
 
-- `src/frontend/services/appUpdate.ts` —— 封装官方更新器：读取当前版本、检查更新、下载并校验、启动安装器和关闭更新资源；同时导出更新进度类型供界面使用（关联 FLOW_ID：`UPDATE_001`）
+- `src/frontend/services/appUpdate.ts` —— 读取版本、调用官方检查更新；通过自定义命令暂存/启动/清理安装程序并关闭 Update 资源；导出更新进度类型供界面使用（关联 FLOW_ID：`UPDATE_001`）

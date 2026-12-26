@@ -25,14 +25,14 @@
 
 ### 前后端契约
 
-- 前端通过 11 个自定义 Tauri command 访问后端，并通过官方 app/updater JS API 读取版本、检查并安装更新；通过 2 个事件接收后端通知。
+- 前端通过 14 个自定义 Tauri command 访问后端，并通过官方 app/updater JS API 读取版本、检查更新；通过 2 个事件接收后端通知。
 - 命令参数和返回值使用 camelCase 序列化；设置、翻译请求和返回类型在前后端各自定义并需保持一致。
 - 业务服务的详细信息见 [代码详细索引：services](../../code-map/src/frontend/services/INDEX.md)；接口清单见 [数据与接口](data-and-interfaces.md)。
 
 ## 启动链路
 
 1. `src-tauri/src/main.rs` 调用库入口 `run()`；库入口转发到 `app_run.rs`。
-2. `app_run.rs` 创建 Builder，注入共享 HTTP 客户端，安装剪贴板、全局快捷键与更新器插件，并注册 setup、窗口事件和命令处理器。
+2. `app_run.rs` 创建 Builder，注入共享 HTTP 客户端与更新安装暂存状态，安装剪贴板、全局快捷键与更新器插件，并注册 setup、窗口事件和命令处理器。
 3. `setup_app()` 安装开机自启动插件；插件给开机启动注册命令附加 `--autostart` 参数。读取本地设置后，按 `launchAtStartup || silentStartup` 的有效值同步自启动，应用启动窗口偏好、创建托盘并注册全局快捷键。
 4. Tauri 主窗口在 `tauri.conf.json` 中以 `visible: false` 创建，避免启动时闪烁。
 5. Svelte 根组件挂载后，`AppStartup` 读取设置（失败仅记录控制台），再调用 `should_show_main_window_on_startup` 判断是否自动显示窗口；返回 `true` 时才调用 `show_main_window`。
@@ -55,8 +55,8 @@
 
 1. 设置页挂载 `UpdateSettings`，通过 `@tauri-apps/api/app` 的 `getVersion` 读取当前版本；此步骤不访问网络。
 2. 用户点击「检查更新」后，前端服务调用官方 `@tauri-apps/plugin-updater` 的 `check()`，由 Rust 侧 updater 插件请求配置的 `latest.json` 端点并用 SemVer 比较版本。
-3. 发现新版本时，前端显示版本号和「下载更新」；用户点击后调用 `download()`，由更新器下载并按配置的公钥校验 `.sig` 更新签名。下载完成后按钮变为「安装」，此时不安装。
-4. 用户点击「安装」后调用 `install()`：应用退出，插件以 `/UPDATE` 启动 NSIS `basicUi` 安装向导；向导显示目录选择和完成页，完成页默认勾选启动新版本。插件不传 `/P` 或 `/R`，不进行静默安装或自动重启。
+3. 发现新版本时，前端显示版本号和「下载更新」；用户点击后调用 `prepare_update_installer`，由 Rust 使用公开的 `Update::download` 下载并按配置公钥校验 `.sig` 更新签名，将安装程序写入受控临时目录。下载完成后按钮变为「安装」，此时不安装。
+4. 用户点击「安装」后调用 `launch_update_installer`，以 `/UPDATE` 启动 NSIS `basicUi` 安装向导；此时应用保持运行。用户继续向导，NSIS 在 `Section Install` 开头自动关闭正在运行的主程序，然后继续安装；不传 `/P` 或 `/R`，不进行静默安装或自动重启。完成页默认勾选启动新版本。
 5. 检查状态、下载进度和错误只保存在当前界面；应用不自动在启动时检查，也没有后台轮询。
 
 实现设计见 [软件更新检查与发布](software-update.md)，链路定义见 [UPDATE_001](../../flow-map/update/INDEX.md)。
@@ -67,10 +67,10 @@
 - **托盘**：菜单处理显示/隐藏、设置、退出；左键点击图标始终显示主窗口并置前，不切换隐藏。托盘事件由 Rust 直接处理。
 - **全局快捷键**：启动时注册持久化的 `hotkey`；设置变化时先注销再注册新键，失败尝试恢复旧键。该快捷键只切换窗口，不触发翻译。
 - **开机自启动**：使用 `tauri-plugin-autostart`；注册命令固定附加 `--autostart` 参数，用于区分开机启动和手动启动。设置变化时和启动时都按 `launchAtStartup || silentStartup` 的有效值同步。
-- **静默启动**：开启时自动启用开机自启动；开机启动仅常驻托盘，手动启动默认也只常驻托盘，可通过「手动启动时直接打开主界面」改为直接显示主窗口。
+- **静默启动**：开启时自动启用开机自启动；开机启动仅常驻托盘，手动启动默认也只常驻托盘。「手动启动时直接打开主界面」是始终可编辑的独立设置，勾选后手动启动直接显示主窗口。
 - **窗口位置**：仅在启用 `rememberWindowPosition` 且保存了坐标时恢复；关闭请求和托盘退出时尝试写回位置。
 - **设置**：设置文件读写、默认值、归一化和语言对校验均在 Rust 侧；前端 `settingsStore` 保存运行时副本。
-- **软件更新**：检查更新由用户在设置页手动触发；更新器固定从当前仓库 `latest.json` 获取稳定版本，校验签名后在用户安装目录内覆盖并重启，不保留便携 EXE。
+- **软件更新**：检查更新由用户在设置页手动触发；更新器固定从当前仓库 `latest.json` 获取稳定版本，校验签名后先将安装程序暂存到临时目录；点击「安装」先打开 NSIS 向导，开始安装前才关闭应用并在用户安装目录内覆盖，不保留便携 EXE。
 
 ## 主窗口布局
 
@@ -85,7 +85,7 @@
 - Tauri 开发与打包：`npm run tauri dev`；`npm run package` 通过 `scripts/package.ps1` 构建 NSIS 安装版，并把安装程序及 `.sig` 复制到 `release/`，不再输出便携 EXE 或 MSI。打包需要本机更新签名私钥。
 - 本地 CI：`npm run ci` 通过 `scripts/ci.ps1` 安装依赖、构建前端、运行 Rust 测试、清理测试构建缓存并打包 Windows 产物；不使用 GitHub Actions。
 - 发布脚本：`scripts/release.ps1` 要求干净且已同步的 `main`、正式发布授权和 GitHub 认证，运行本地 CI，生成 `latest.json` 和校验和，推送版本标签并创建 GitHub Release。
-- 后端当前有 Rust 单元测试（17 个通过），覆盖设置文件、启动来源与静默可见性、历史条数限制、SSE 解析和思考标签过滤。
+- 后端当前有 Rust 单元测试（19 个通过），覆盖设置文件、启动来源与静默可见性、更新下载事件与暂存清理、历史条数限制、SSE 解析和思考标签过滤。
 - 更新器使用 `tauri-plugin-updater` 2.6.0 与 `@tauri-apps/plugin-updater` 2.6.0；Tauri CLI 要求两者主次版本一致。
 - 前端 `package.json` 没有测试、lint 或独立类型检查脚本，本地 CI 只验证 Vite 构建。
 - 前端可在浏览器预览中调试界面，但大多数 Tauri 命令会降级或失败，不能完成真实翻译和持久化。

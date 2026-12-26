@@ -3,9 +3,10 @@
   import {
     checkAppUpdate,
     closeAppUpdate,
+    discardAppUpdateInstaller,
     downloadAppUpdate,
     getAppVersion,
-    installAppUpdate,
+    launchAppUpdateInstaller,
     type AppUpdate,
     type AppUpdateProgress
   } from "../services/appUpdate";
@@ -20,14 +21,16 @@
   let statusMessage = "";
   let statusIsError = false;
   let availableUpdate: AppUpdate | null = null;
+  let stagedInstallerId: string | null = null;
+  let installerLaunched = false;
 
   onMount(() => {
     void loadVersion();
   });
 
   onDestroy(() => {
-    if (availableUpdate && !installing && !checking && !downloading) {
-      void closeAppUpdate(availableUpdate).catch(() => {});
+    if (availableUpdate && !installing && !checking && !downloading && !installerLaunched) {
+      void discardUpdate();
     }
   });
 
@@ -43,16 +46,22 @@
 
   async function discardUpdate(): Promise<void> {
     const update = availableUpdate;
+    const stagingId = stagedInstallerId;
     availableUpdate = null;
+    stagedInstallerId = null;
     downloaded = false;
+    installerLaunched = false;
 
+    if (stagingId) {
+      await discardAppUpdateInstaller(stagingId).catch(() => {});
+    }
     if (update) {
       await closeAppUpdate(update).catch(() => {});
     }
   }
 
   async function check(): Promise<void> {
-    if (checking || downloading || installing) {
+    if (checking || downloading || installing || installerLaunched) {
       return;
     }
 
@@ -95,7 +104,7 @@
     let total = 0;
 
     try {
-      await downloadAppUpdate(update, (event: AppUpdateProgress) => {
+      const stagingId = await downloadAppUpdate(update, (event: AppUpdateProgress) => {
         if (event.event === "Started") {
           downloadedBytes = 0;
           total = event.data.contentLength ?? 0;
@@ -111,8 +120,9 @@
           statusMessage = "下载完成，正在校验更新包…";
         }
       });
+      stagedInstallerId = stagingId;
       downloaded = true;
-      statusMessage = "下载完成，点击「安装」开始更新。";
+      statusMessage = "下载完成，点击「安装」打开安装向导。";
     } catch (error) {
       statusIsError = true;
       statusMessage = normalizeError(error);
@@ -122,17 +132,19 @@
   }
 
   async function install(): Promise<void> {
-    if (!availableUpdate || !downloaded || installing) {
+    if (!stagedInstallerId || installing) {
       return;
     }
 
+    const stagingId = stagedInstallerId;
     installing = true;
     statusIsError = false;
-    statusMessage = "正在启动安装程序，应用将退出…";
+    statusMessage = "正在打开安装程序…";
 
     try {
-      await installAppUpdate(availableUpdate);
-      statusMessage = "安装程序已启动。";
+      await launchAppUpdateInstaller(stagingId);
+      installerLaunched = true;
+      statusMessage = "安装程序已启动。请按向导继续；开始安装前应用会自动退出。";
     } catch (error) {
       statusIsError = true;
       statusMessage = normalizeError(error);
@@ -156,13 +168,13 @@
         : "读取中…"}
   </p>
   <div class="actions">
-    <button type="button" on:click={check} disabled={checking || downloading || installing}>
+    <button type="button" on:click={check} disabled={checking || downloading || installing || installerLaunched}>
       {checking ? "检查中…" : "检查更新"}
     </button>
     {#if availableUpdate}
       {#if downloaded}
         <button type="button" on:click={install} disabled={installing || checking || downloading}>
-          {installing ? "正在打开安装程序…" : "安装"}
+          {installing ? "正在打开安装程序…" : installerLaunched ? "重新打开安装程序" : "安装"}
         </button>
       {:else}
         <button type="button" on:click={download} disabled={downloading || checking || installing}>

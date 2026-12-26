@@ -1,6 +1,6 @@
 # Windows 安装器与自定义 NSIS 模板
 
-状态：已实现并发布；v0.2.3 引入（任务 006），v0.2.4 将盘符控件改为下拉选择（任务 007）。
+状态：已实现并发布；v0.2.3 引入（任务 006），v0.2.4 将盘符控件改为下拉选择（任务 007）；任务 010 在当前工作树加入更新模式开始安装前自动关闭主程序（尚未发布）。
 
 ## 交付与权限
 
@@ -12,9 +12,9 @@
 ## 模板来源与维护
 
 - 模板文件：`src-tauri/nsis/installer.nsi`，来自 Tauri CLI 2.11.2 的 `crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi`（上游 SHA-256 `ee84148e405adc4d736a46456dd8345a644751bd1f28a335dd7fd833a32d7c3e`）；`bundle.windows.nsis.template` 使用相对 Tauri 配置目录的 `nsis/installer.nsi`。
-- 本地改动集中在：顶部说明、自定义页面变量与函数、目录页替换、`.onInit` 默认目录、`Section Install` 旧 currentUser 清理。
-- 该模板源自上游 971 行的完整脚本，本项目版本 1126 行，超过 300 行推荐上限；保留单一文件是为了不破坏 Tauri 的 Handlebars 渲染顺序和 NSIS 页面/宏结构，属于技术必需的例外。升级 Tauri CLI 时必须重新取得对应版本的官方模板，人工比对后合并本地改动，再重新打包验证。
-- 更新器仍由 Tauri 插件的 `basicUi` 模式加 `/UPDATE` 启动；不传 `/P` 或 `/R`。应用内下载/安装分步流程见[软件更新设计](software-update.md)。
+- 本地改动集中在：顶部说明、自定义页面变量与函数、目录页替换、`.onInit` 默认目录、`Section Install` 旧 currentUser 清理，以及更新模式在 `Section Install` 开头的 `CloseRunningAppForUpdate`。
+- 该模板源自上游 971 行的完整脚本，本项目版本 1146 行，超过 300 行推荐上限；保留单一文件是为了不破坏 Tauri 的 Handlebars 渲染顺序和 NSIS 页面/宏结构，属于技术必需的例外。升级 Tauri CLI 时必须重新取得对应版本的官方模板，人工比对后合并本地改动，再重新打包验证。
+- 更新模式仍以 `basicUi` 向导和 `/UPDATE` 参数运行；不传 `/P`、`/S` 或 `/R`。应用内由自定义命令经 `ShellExecuteW` 启动，不调用官方 updater 的即退流程；用户继续向导时应用保持运行，进入 `Section Install` 后才关闭。下载/暂存分步流程见[软件更新设计](software-update.md)。
 
 ## 旧 currentUser 安装迁移
 
@@ -27,4 +27,5 @@
 
 - 本地 `npm run package` 已能编译该模板并生成 NSIS 安装程序；独立 NSIS 测试确认本机（D 为无介质光驱）默认目录为 `C:\Program Files (x86)\Windows Translator`，固定磁盘列表为 C。
 - 当前环境未提升管理员权限，也没有可用的系统级 UI 自动化权限，因此没有实机点完 UAC＋安装向导全流程；发布后需在 Windows 桌面上验证语言页、欢迎页、盘符下拉框和 UAC。
+- 更新模式自动关闭应用、安装向导先显示后安装的顺序尚未在真实 Windows 安装环境中人工点完；已计划通过本地 CI 编译模板与打包验证。
 - 安装程序仍未配置 Windows Authenticode 代码签名；Tauri 更新签名只用于更新器校验安装包完整性。

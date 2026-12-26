@@ -29,9 +29,9 @@
 - `src/frontend/components/TranslationSettings.svelte` —— 默认互译语言下拉框（影响默认语言对配置）
 - `src/frontend/components/HotkeySettings.svelte` —— 组合三个快捷键输入项（影响快捷键配置 UI）
 - `src/frontend/components/HotkeyInput.svelte` —— 只读快捷键录入框，聚焦/点击开始录制、按键完成录制（影响快捷键录制交互）
-- `src/frontend/components/WindowSettings.svelte` —— 关闭行为、窗口置顶、流式输出、开机自启动、静默启动、手动启动直接显示主界面、窗口位置记忆选项（影响窗口与启动偏好；关联 FLOW_ID：`SETTINGS_002`）
+- `src/frontend/components/WindowSettings.svelte` —— 关闭行为、窗口置顶、流式输出、开机自启动、静默启动、独立的手动启动直接显示设置、窗口位置记忆选项（影响窗口与启动偏好；关联 FLOW_ID：`SETTINGS_002`）
 - `src/frontend/components/SaveSettingsButton.svelte` —— 提交按钮与保存状态提示（影响设置提交）
-- `src/frontend/components/UpdateSettings.svelte` —— 更新区：显示当前版本、手动检查更新、显示新版本、分步下载和安装（下载完成后按钮变为「安装」），并调用官方更新器（影响软件更新交互；关联 FLOW_ID：`UPDATE_001`）
+- `src/frontend/components/UpdateSettings.svelte` —— 更新区：显示当前版本、检查更新、显示下载进度、暂存安装程序、打开 NSIS 安装向导并处理重新打开/清理（影响软件更新交互；关联 FLOW_ID：`UPDATE_001`）
 
 ## 历史页
 

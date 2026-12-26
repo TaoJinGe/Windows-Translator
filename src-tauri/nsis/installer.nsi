@@ -767,7 +767,28 @@ Section WebView2
   ${EndIf}
 SectionEnd
 
+Function CloseRunningAppForUpdate
+  nsis_tauri_utils::FindProcess "${MAINBINARYNAME}.exe"
+  Pop $R0
+  ${If} $R0 = 0
+    DetailPrint "正在关闭正在运行的 ${PRODUCTNAME}..."
+    nsis_tauri_utils::KillProcess "${MAINBINARYNAME}.exe"
+    Pop $R0
+    Sleep 500
+    ${If} $R0 <> 0
+    ${AndIf} $R0 <> 2
+      MessageBox MB_ICONSTOP|MB_OK "无法关闭正在运行的 ${PRODUCTNAME}，请手动退出应用后重试。"
+      Abort
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
 Section Install
+  ; The updater keeps the app open while the wizard is shown and closes it only when installation starts.
+  ${If} $UpdateMode = 1
+    Call CloseRunningAppForUpdate
+  ${EndIf}
+
   ; Remove a previous per-user installation (v0.2.2 and earlier) before installing per-machine.
   ReadRegStr $R8 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCTNAME}" "UninstallString"
   ${If} $R8 != ""

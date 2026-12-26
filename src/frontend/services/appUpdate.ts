@@ -1,4 +1,5 @@
 import { getVersion } from "@tauri-apps/api/app";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import {
   check,
   type DownloadEvent,
@@ -28,20 +29,34 @@ export async function checkAppUpdate(): Promise<Update | null> {
 export async function downloadAppUpdate(
   update: Update,
   onProgress: (event: DownloadEvent) => void
-): Promise<void> {
+): Promise<string> {
   if (!isTauriRuntime()) {
     throw new Error("下载更新仅在桌面应用中可用");
   }
 
-  await update.download(onProgress);
+  const channel = new Channel<DownloadEvent>();
+  channel.onmessage = onProgress;
+
+  return invoke<string>("prepare_update_installer", {
+    updateRid: update.rid,
+    onEvent: channel
+  });
 }
 
-export async function installAppUpdate(update: Update): Promise<void> {
+export async function launchAppUpdateInstaller(stagingId: string): Promise<void> {
   if (!isTauriRuntime()) {
     throw new Error("安装更新仅在桌面应用中可用");
   }
 
-  await update.install();
+  await invoke("launch_update_installer", { stagingId });
+}
+
+export async function discardAppUpdateInstaller(stagingId: string): Promise<void> {
+  if (!isTauriRuntime()) {
+    return;
+  }
+
+  await invoke("discard_update_installer", { stagingId });
 }
 
 export async function closeAppUpdate(update: Update): Promise<void> {
