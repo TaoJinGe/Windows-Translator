@@ -42,3 +42,4 @@
 - 地图与设计：已同步 `src-tauri/src/{INDEX.md,commands/INDEX.md,config/INDEX.md}`、`src/frontend/{components,services,types}/INDEX.md`、`src/styles/INDEX.md`、`docs/flow-map/{INDEX.md,window/INDEX.md,settings/INDEX.md}`、架构/数据接口/已知约束/产品设计和 README；`docs/code-map/INDEX.md`、`src/INDEX.md`、`src/frontend/INDEX.md`、`src-tauri/INDEX.md` 核对后无需改动。
 - 未验证与剩余风险：当前环境未执行真实 Windows 注销/重启登录，也未写入 HKCU Run 启动项；实际开机后的托盘常驻与自动自启注册建议在真实桌面会话中复核。参数识别和可见性规则已由单元测试覆盖。
 - Git：未提交、推送或发布（本次未获得相应授权）。
+- 后续：用户于同日授权任务 009，已完成本地 CI、提交、推送与 v0.3.0 GitHub Release；详见 [009-release-v0.3.0.md](009-release-v0.3.0.md)。
