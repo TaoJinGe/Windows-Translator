@@ -1,7 +1,7 @@
 use tauri::{AppHandle, Manager, Window};
 
 use crate::storage::settings_store;
-use crate::window::window_position_memory;
+use crate::window::{window_position_memory, window_size_memory};
 
 pub fn show(app: &AppHandle) -> Result<(), String> {
     let window = app
@@ -36,6 +36,7 @@ pub fn toggle(app: &AppHandle) -> Result<(), String> {
 
 pub fn handle_close_requested(window: &Window) {
     window_position_memory::remember_current_position(window);
+    window_size_memory::remember_current_size(window);
 
     let app = window.app_handle();
     let close_action = settings_store::read(app)

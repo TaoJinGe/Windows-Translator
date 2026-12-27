@@ -1,6 +1,6 @@
 # 功能详细索引：启动与窗口系统
 
-覆盖范围：启动初始化与首屏可见性、主窗口显示/隐藏、全局快捷键、托盘、关闭与退出、位置与置顶。上级：[功能地图总索引](../INDEX.md)。
+覆盖范围：启动初始化与首屏可见性、主窗口显示/隐藏、全局快捷键、托盘、关闭与退出、位置/尺寸与置顶。上级：[功能地图总索引](../INDEX.md)。
 
 ### STARTUP_001 应用启动初始化
 
@@ -12,11 +12,11 @@ FLOW_ID：STARTUP_001
 客户端函数或事件：`AppStartup.initializeWindow` → `loadSettings` → `shouldShowMainWindowOnStartup` → 条件调用 `showMainWindow`
 API/服务端入口：Tauri setup（非 command）；前端调用 `get_settings`、`should_show_main_window_on_startup`、`show_main_window`
 服务端核心文件：`src-tauri/src/main.rs`、`lib.rs`、`app_run.rs`、`app_state.rs`、`app_clipboard_plugin.rs`、`app_global_shortcut_plugin.rs`、`app_setup.rs`、`app_setup_settings.rs`、`app_setup_window.rs`、`app_setup_autostart*.rs`、`app_setup_tray.rs`、`app_setup_hotkey.rs`、`startup.rs`、`commands/startup.rs`、`config/*`、`storage/settings_store.rs`
-数据影响：读取 `settings.json`（含 `silentStartup`、`showMainWindowOnManualLaunch`）；按 `launchAtStartup || silentStartup` 同步开机自启并在注册命令附加 `--autostart`；初始化托盘和全局快捷键
-状态变化：`tauri.conf.json` 中主窗口初始 `visible:false`；setup 应用窗口偏好、自启动、托盘、快捷键；前端加载设置后调用启动可见性命令，`true` 时显示并聚焦主窗口，`false` 时保持隐藏并驻留托盘。静默启动关闭时始终显示；静默启动开启时，`--autostart` 启动始终隐藏，手动启动仅在 `showMainWindowOnManualLaunch` 开启时显示；设置读取或查询失败时记录错误并回退显示。自启动与启动快捷键失败被忽略，托盘创建失败会使 setup 返回错误
-关联功能：`SETTINGS_001`、`WINDOW_001`、`WINDOW_002`、`WINDOW_007`
+数据影响：读取 `settings.json`（含 `launchAtStartup`、`silentStartup`、`showMainWindowOnManualLaunch`、`rememberWindowSize`、`windowWidth`、`windowHeight`）；仅按 `launchAtStartup` 同步开机自启并在注册命令附加 `--autostart`；启用尺寸记忆时按保存的物理内部宽高恢复窗口；初始化托盘和全局快捷键
+状态变化：`tauri.conf.json` 中主窗口初始 `visible:false`；setup 应用窗口偏好（置顶、尺寸、位置）、自启动、托盘、快捷键；前端加载设置后调用启动可见性命令，`true` 时显示并聚焦主窗口，`false` 时保持隐藏并驻留托盘。静默启动关闭时始终显示；静默启动开启时，`--autostart` 启动始终隐藏，手动启动仅在 `showMainWindowOnManualLaunch` 开启时显示；设置读取或查询失败时记录错误并回退显示。自启动与启动快捷键失败被忽略，托盘创建失败会使 setup 返回错误
+关联功能：`SETTINGS_001`、`WINDOW_001`、`WINDOW_002`、`WINDOW_007`、`WINDOW_008`
 风险等级：高（启动顺序影响窗口显示、托盘常驻和系统集成；部分初始化错误被静默忽略）
-验证方式：静默启动关闭时正常启动确认窗口出现、托盘存在、默认热键可切换窗口；开启静默启动且手动直接显示关闭时，普通启动与 `--autostart` 启动都只出现托盘图标；开启手动直接显示后，普通启动显示主窗口而 `--autostart` 启动仍隐藏；检查 `settings.json` 被读取且未丢失，热键仍可唤出窗口
+验证方式：静默启动关闭时正常启动确认窗口出现、托盘存在、默认热键可切换窗口；开启静默启动且手动直接显示关闭时，普通启动与 `--autostart` 启动都只出现托盘图标；开启手动直接显示后，普通启动显示主窗口而 `--autostart` 启动仍隐藏；启用尺寸记忆并保存后重启确认恢复宽高；检查 `settings.json` 被读取且未丢失，热键仍可唤出窗口
 状态：已实现
 
 ### WINDOW_001 显示或隐藏主窗口
@@ -96,29 +96,29 @@ FLOW_ID：WINDOW_005
 客户端文件：不适用
 客户端函数或事件：不适用
 API/服务端入口：Tauri 窗口事件
-服务端核心文件：`src-tauri/src/app_window_event.rs`、`app_window_close_event.rs`、`window/window_control.rs`、`window/window_position_memory.rs`、`commands/settings.rs`
-数据影响：若 `rememberWindowPosition` 为真，读取窗口外坐标并更新 `settings.json` 的窗口位置；读取 `closeAction`
-状态变化：阻止真正关闭；`closeAction == "minimize"` 时最小化，否则隐藏；窗口位置在关闭时尝试保存
-关联功能：`SETTINGS_002`（关闭行为与位置设置）、`WINDOW_006`（托盘退出是真正退出路径）
-风险等级：中（用户以为关闭实际仍驻留；位置保存需要设置文件已存在且启用位置记忆）
-验证方式：关闭按钮选择「隐藏到托盘」，预期窗口消失但托盘仍在；选择「最小化到任务栏」，预期任务栏最小化；启用位置记忆后移动窗口再关闭，检查设置文件中的坐标
+服务端核心文件：`src-tauri/src/app_window_event.rs`、`app_window_close_event.rs`、`window/window_control.rs`、`window/window_position_memory.rs`、`window/window_size_memory.rs`、`commands/settings.rs`
+数据影响：若 `rememberWindowPosition` 为真，读取窗口外坐标并更新 `settings.json` 的窗口位置；若 `rememberWindowSize` 为真，读取窗口物理内部宽高并更新 `windowWidth`/`windowHeight`；读取 `closeAction`
+状态变化：阻止真正关闭；`closeAction == "minimize"` 时最小化，否则隐藏；关闭时在隐藏/最小化前尝试保存窗口位置与尺寸
+关联功能：`SETTINGS_002`（关闭行为与位置/尺寸设置）、`WINDOW_006`（托盘退出是真正退出路径）、`WINDOW_008`
+风险等级：中（用户以为关闭实际仍驻留；位置/尺寸保存需要设置文件已存在且启用记忆）
+验证方式：关闭按钮选择「隐藏到托盘」，预期窗口消失但托盘仍在；选择「最小化到任务栏」，预期任务栏最小化；启用位置记忆后移动窗口再关闭，检查设置文件中的坐标；启用尺寸记忆后调整窗口大小再关闭，检查 `windowWidth`/`windowHeight`
 状态：已实现
 
 ### WINDOW_006 从托盘退出应用
 
 FLOW_ID：WINDOW_006
-功能名称：保存窗口位置后退出进程
+功能名称：保存窗口位置与尺寸后退出进程
 入口：托盘菜单「退出」
 触发点：点击托盘菜单项 `quit`
 客户端文件：不适用
 客户端函数或事件：不适用
 API/服务端入口：Tauri 托盘菜单事件
-服务端核心文件：`src-tauri/src/tray/tray_menu_event.rs`、`tray_quit_action.rs`、`window/window_position_memory.rs`
-数据影响：按设置和文件存在情况保存主窗口坐标
-状态变化：可选保存位置后调用 `app.exit(0)`，进程结束
-关联功能：`WINDOW_005`
+服务端核心文件：`src-tauri/src/tray/tray_menu_event.rs`、`tray_quit_action.rs`、`window/window_position_memory.rs`、`window/window_size_memory.rs`
+数据影响：按设置和文件存在情况保存主窗口坐标与物理内部宽高
+状态变化：可选保存位置与尺寸后调用 `app.exit(0)`，进程结束
+关联功能：`WINDOW_005`、`WINDOW_008`
 风险等级：低（退出前不另行确认；若关闭行为为隐藏，用户可能不知道需经托盘退出）
-验证方式：开启位置记忆并移动窗口，从托盘点退出，预期进程结束且重启后恢复到关闭前位置（如果设置读取保留位置）
+验证方式：开启位置/尺寸记忆并移动、调整窗口，从托盘点退出，预期进程结束且重启后恢复到退出前位置与大小
 状态：已实现
 
 ### WINDOW_007 窗口置顶与失焦行为
@@ -137,3 +137,20 @@ API/服务端入口：Tauri command `save_settings`；窗口事件 `Focused(fals
 风险等级：中（设置保存后当次生效但重启丢失；与界面提供的持久化预期不一致，需确认设计意图）
 验证方式：设置页勾选置顶并保存，预期当前窗口保持置顶；点击其他窗口使其失焦，预期置顶取消；重启后检查置顶与设置文件，预期当前实现为不置顶（待确认）
 状态：部分实现；存在待确认的持久化行为
+
+### WINDOW_008 记住并恢复主窗口大小
+
+FLOW_ID：WINDOW_008
+功能名称：保存主窗口宽高并在下次启动恢复
+入口：设置页「记住上次窗口大小」复选框；主窗口 Resized 事件；关闭请求；托盘退出
+触发点：勾选并保存设置；拖动窗口边缘调整大小；关闭主窗口；托盘退出；应用启动
+客户端文件：`src/frontend/components/WindowSettings.svelte`、`SettingsPanel.svelte`
+客户端函数或事件：保存设置 → `persistSettings` → `save_settings`；用户调整窗口由后端事件处理
+API/服务端入口：Tauri command `save_settings`；Tauri 窗口事件 `WindowEvent::Resized`；Tauri setup（非 command）
+服务端核心文件：`src-tauri/src/window/window_size_memory.rs`、`window/window_control.rs`、`window/mod.rs`、`app_window_event.rs`、`app_setup_window.rs`、`app_run.rs`、`tray/tray_quit_action.rs`、`commands/settings.rs`、`storage/settings_store.rs`、`config/app_config.rs`
+数据影响：读取/写入 `settings.json` 的 `rememberWindowSize`、`windowWidth`、`windowHeight`；尺寸写入只替换这两个字段并保留其他设置
+状态变化：启用并保存后，`Resized` 在 300ms 无新尺寸事件后写入物理内部宽高（0 尺寸与最小化跳过）；关闭请求、托盘退出、保存设置后以及 `RunEvent::Exit`（含系统关机）时立即补存当前宽高；启动时在隐藏状态下按保存的物理内部宽高调用 `set_size`。关闭选项后不再保存/恢复，但保留已存字段；无有效保存值时使用默认 520×480
+关联功能：`SETTINGS_001`、`SETTINGS_002`、`STARTUP_001`、`WINDOW_005`、`WINDOW_006`
+风险等级：中（涉及本地设置写入、最小化/多 DPI 尺寸与关机前落盘时机）
+验证方式：开启并保存该选项，拖动窗口边缘放大，等待落盘并检查 `settings.json` 的 `windowWidth`/`windowHeight`；关闭窗口或托盘退出后重启，确认恢复相同物理内部宽高；关闭该选项后重启确认使用默认大小；最小化后检查保存值未被 0 或异常值覆盖
+状态：已实现；待下次发布（任务 013）

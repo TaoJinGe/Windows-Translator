@@ -39,7 +39,7 @@ pub fn should_show_main_window(settings: &AppSettings, source: LaunchSource) -> 
 }
 
 pub fn autostart_enabled(settings: &AppSettings) -> bool {
-    settings.launch_at_startup || settings.silent_startup
+    settings.launch_at_startup
 }
 
 #[cfg(test)]
@@ -98,17 +98,20 @@ mod tests {
     }
 
     #[test]
-    fn silent_startup_enables_autostart_registration() {
+    fn autostart_follows_launch_at_startup_independently() {
         let mut settings = AppSettings {
             silent_startup: true,
+            launch_at_startup: false,
             ..AppSettings::default()
         };
-        settings.launch_at_startup = false;
-        assert!(autostart_enabled(&settings));
+        assert!(!autostart_enabled(&settings));
 
         settings.silent_startup = false;
         assert!(!autostart_enabled(&settings));
         settings.launch_at_startup = true;
+        assert!(autostart_enabled(&settings));
+
+        settings.silent_startup = true;
         assert!(autostart_enabled(&settings));
     }
 }

@@ -5,7 +5,7 @@
 ## 注册与设置
 
 - `src-tauri/src/commands/mod.rs` —— 声明命令模块并注册 14 个 Tauri command：`translate_text`、`get_settings`、`save_settings`、`should_show_main_window_on_startup`、`prepare_update_installer`、`launch_update_installer`、`discard_update_installer`、`get_history`、`clear_history`、`copy_to_clipboard`、`show_main_window`、`hide_main_window`、`toggle_main_window`、`update_global_hotkey`（影响前端可调用 API）
-- `src-tauri/src/commands/settings.rs` —— `get_settings` / `save_settings`：保存前归一化启动选项，再同步快捷键和自启动，写入设置后应用置顶（关联 FLOW_ID：`SETTINGS_001`、`SETTINGS_002`）
+- `src-tauri/src/commands/settings.rs` —— `get_settings` / `save_settings`：保存前按 `launchAtStartup` 同步开机自启动和快捷键，写入设置后应用置顶，并在开启尺寸记忆时补存当前窗口尺寸（关联 FLOW_ID：`SETTINGS_001`、`SETTINGS_002`、`WINDOW_008`）
 - `src-tauri/src/commands/settings_hotkey.rs` —— 设置中的全局快捷键变化时替换系统快捷键（关联 FLOW_ID：`SETTINGS_002`、`WINDOW_002`）
 - `src-tauri/src/commands/settings_autostart.rs` —— 设置中的开机自启动有效状态变化时同步系统设置（关联 FLOW_ID：`SETTINGS_002`）
 - `src-tauri/src/commands/settings_window.rs` —— 将 `alwaysOnTop` 应用到主窗口（关联 FLOW_ID：`SETTINGS_002`、`WINDOW_007`）

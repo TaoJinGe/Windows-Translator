@@ -9,4 +9,4 @@
 - `src-tauri/src/tray/tray_icon_event.rs` —— 鼠标左键抬起时始终显示主窗口并置前（不切换隐藏；关联 FLOW_ID：`WINDOW_003`）
 - `src-tauri/src/tray/tray_show_action.rs` —— 提供切换显示/隐藏和显示并置前两个窗口动作（关联 FLOW_ID：`WINDOW_003`）
 - `src-tauri/src/tray/tray_settings_action.rs` —— 显示主窗口并发出 `open-settings` 事件（关联 FLOW_ID：`WINDOW_004`）
-- `src-tauri/src/tray/tray_quit_action.rs` —— 先保存窗口位置（按设置）再退出应用（关联 FLOW_ID：`WINDOW_006`）
+- `src-tauri/src/tray/tray_quit_action.rs` —— 先按设置保存窗口位置和尺寸，再退出应用（关联 FLOW_ID：`WINDOW_006`、`WINDOW_008`）

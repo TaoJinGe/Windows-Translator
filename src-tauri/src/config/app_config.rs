@@ -25,5 +25,8 @@ pub struct AppSettings {
     pub remember_window_position: bool,
     pub window_position_x: Option<i32>,
     pub window_position_y: Option<i32>,
+    pub remember_window_size: bool,
+    pub window_width: Option<u32>,
+    pub window_height: Option<u32>,
     pub close_action: String,
 }

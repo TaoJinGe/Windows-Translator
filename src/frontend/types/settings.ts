@@ -17,11 +17,14 @@ export interface AppSettings {
   rememberWindowPosition: boolean;
   windowPositionX: number | null;
   windowPositionY: number | null;
+  rememberWindowSize: boolean;
+  windowWidth: number | null;
+  windowHeight: number | null;
   closeAction: "tray" | "minimize";
 }
 
 export const defaultSettings: AppSettings = {
-  settingsVersion: 3,
+  settingsVersion: 4,
   apiBaseUrl: "https://api.openai.com/v1",
   apiKey: "",
   model: "gpt-4o-mini",
@@ -39,5 +42,8 @@ export const defaultSettings: AppSettings = {
   rememberWindowPosition: false,
   windowPositionX: null,
   windowPositionY: null,
+  rememberWindowSize: false,
+  windowWidth: null,
+  windowHeight: null,
   closeAction: "tray"
 };

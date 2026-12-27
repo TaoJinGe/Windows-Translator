@@ -15,7 +15,7 @@
 
 | 字段 | 默认值 | 用途/当前行为 |
 | --- | --- | --- |
-| `settingsVersion` | `3` | 设置版本；读取时归一化为当前版本 |
+| `settingsVersion` | `4` | 设置版本；读取时归一化为当前版本 |
 | `apiBaseUrl` | `https://api.openai.com/v1` | OpenAI 兼容 API 前缀；请求时拼接 `/chat/completions` |
 | `apiKey` | 空字符串 | Bearer Token；当前以普通字段保存在本地设置 JSON |
 | `model` | `gpt-4o-mini` | 请求模型名 |
@@ -27,12 +27,15 @@
 | `clearHotkey` | `Ctrl+Backspace` | 原文输入框聚焦时的页面快捷键 |
 | `alwaysOnTop` | `false` | 窗口置顶；当前读取时会被强制归一化为 `false` |
 | `streamOutput` | `false` | 是否启用流式翻译 |
-| `launchAtStartup` | `false` | 是否开机自启动；`silentStartup` 开启时读取归一化为 `true` |
-| `silentStartup` | `false` | 静默启动；开启后自动启用开机自启，开机自启只在托盘运行，手动启动默认也只驻留托盘 |
+| `launchAtStartup` | `false` | 是否开机自启动；独立持久化，`silentStartup` 开启时也可取消 |
+| `silentStartup` | `false` | 静默启动；勾选时前端会同时勾选开机自启动（可再取消），开机自启只在托盘运行，手动启动默认也只驻留托盘 |
 | `showMainWindowOnManualLaunch` | `false` | 静默启动开启时，手动启动是否直接显示主窗口；不影响开机启动、托盘和快捷键唤出 |
 | `rememberWindowPosition` | `false` | 是否记录并恢复窗口位置 |
 | `windowPositionX` | `null` | 已保存窗口 X 坐标（物理像素） |
 | `windowPositionY` | `null` | 已保存窗口 Y 坐标（物理像素） |
+| `rememberWindowSize` | `false` | 是否记录并恢复主窗口大小 |
+| `windowWidth` | `null` | 已保存主窗口物理内部宽度（像素） |
+| `windowHeight` | `null` | 已保存主窗口物理内部高度（像素） |
 | `closeAction` | `tray` | 关闭请求行为：`tray` 隐藏到托盘，`minimize` 最小化到任务栏 |
 
 后端还存在 `defaultSourceLang`、`defaultTargetLang` 两个兼容字段，带 `skip_serializing`，当前不发送给前端；它们只在旧设置缺少 `defaultLanguagePair` 时参与兼容迁移。
@@ -42,13 +45,19 @@
 读取设置时如果文件不存在，返回默认设置；存在则解析并执行归一化：
 
 - 版本为 0、源语言为 `auto` 且目标语言为 `zh-CN` 的旧值会被迁移；
-- 版本更新为 3；
+- 版本更新为 4；
 - 源/目标语言为空时回退默认值；
 - 默认语言对为空时尝试使用旧兼容字段，否则回退 `zh-CN|en`；不合法时回退；
-- `silentStartup` 为 `true` 时，读取会把 `launchAtStartup` 归一化为 `true`；保存前也执行同一归一化；
+- `launchAtStartup` 与 `silentStartup` 分别持久化，读取和保存时互不改写；
 - `alwaysOnTop` 当前会被无条件设置为 `false`。
 
 读取失败的设置不会自动重写；启动时该错误会回退默认设置，翻译命令则会返回错误。
+
+### 窗口大小记忆
+
+- `rememberWindowSize` 默认 `false`。开启后，`Resized` 事件在 300ms 无新事件后把主窗口的物理内部宽高写入 `windowWidth`、`windowHeight`；宽或高为 0 以及窗口最小化时跳过。关闭主窗口、托盘退出、`save_settings` 成功写入后以及 Tauri `RunEvent::Exit`（含系统关机路径）会立即补存当前宽高；`settings_store` 对设置文件整段读写加互斥锁，避免后台尺寸写入与设置保存并发覆盖。
+- 启动时若 `rememberWindowSize` 已开启且保存了有效的宽高，setup 在隐藏状态下按该物理内部宽高调用 `set_size`，随后仍按 `rememberWindowPosition` 恢复位置；任一项缺省时保持默认 520×480 或默认位置。
+- 尺寸写入与位置写入一样只替换 `settings.json` 中对应字段，保留其他设置。取消 `rememberWindowSize` 后不再恢复或保存宽高，但不清除已存字段；重新开启后会在下一次调整/关闭/保存时覆盖。
 
 ## 启动来源与主窗口自动显示
 
